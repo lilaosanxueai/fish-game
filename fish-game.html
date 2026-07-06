@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>深海进化 · 鱼灾</title>
+<style>
+  :root{
+    --azure:#2aa3e8; --azure-bright:#8fe0ff;
+    --gold:#ffd34e; --gold-bright:#fff0a8;
+    --jade:#4be0a6; --coral:#ff7a59; --danger:#ff3a3a;
+    --ink:#04121f;
+    --glass:rgba(8,28,48,.55); --line:rgba(143,224,255,.28);
+    --w-shot:#ffd34e; --w-zap:#8fe0ff; --w-poison:#7be36b; --w-frost:#9fd8ff; --w-rocket:#ff7a59;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;color:#eaf6ff;background:#04121f;user-select:none}
+  #game{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
+
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .panel{position:absolute;pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+
+  /* 顶部关卡条 */
+  #level-bar{top:14px;left:50%;transform:translateX(-50%);padding:8px 18px;display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.06em}
+  #level-bar .lname{color:#cfeaff;font-weight:700}
+  #level-bar .lkill{color:var(--jade);font-variant-numeric:tabular-nums}
+  #level-bar .lkill b{color:#fff}
+
+  /* BOSS 警示条 */
+  #boss-warn{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:11;padding:8px 22px;background:rgba(255,58,58,.18);border:1px solid rgba(255,58,58,.6);border-radius:10px;color:#ffb0a0;font-size:14px;letter-spacing:.1em;font-weight:700;display:none;animation:bw 1s ease-in-out infinite}
+  @keyframes bw{0%,100%{box-shadow:0 0 8px rgba(255,58,58,.4)}50%{box-shadow:0 0 24px rgba(255,58,58,.8)}}
+
+  #stats{top:14px;right:14px;padding:10px 14px;display:flex;flex-direction:column;gap:5px;min-width:130px}
+  .stat-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:13px}
+  .stat-label{color:#9fd6f0;letter-spacing:.06em}
+  .stat-val{font-variant-numeric:tabular-nums;font-weight:700;color:#fff}
+  .stat-val.score{color:var(--jade)}
+  #best{color:#ffd34e;font-size:11px;margin-top:2px;text-align:right}
+
+  #fort-panel{bottom:14px;right:14px;width:278px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;border:1px solid rgba(143,224,255,.4);box-shadow:0 6px 28px rgba(42,163,232,.22)}
+  .fp-title{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.1em;color:#9fd6f0}
+  .fp-title b{color:var(--azure-bright)}
+  .fp-tier{font-size:10px;color:var(--gold);margin-left:auto;letter-spacing:.04em}
+  #fort-bar-outer{height:12px;border-radius:6px;background:rgba(255,90,90,.16);overflow:hidden;border:1px solid rgba(143,224,255,.25);position:relative}
+  #fort-bar-inner{height:100%;width:100%;background:linear-gradient(90deg,#4be0a6,#7dffc4);transition:width .12s linear}
+  #fort-num{font-size:11px;color:#cfeaff;text-align:right;margin-top:-2px;font-variant-numeric:tabular-nums}
+  .coin-row{display:flex;align-items:center;gap:8px}
+  .coin-ico{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a8,#ffd34e 60%,#c98c1a);box-shadow:0 0 8px rgba(255,211,78,.6);flex:none}
+  .coin-mid{flex:1}
+  .coin-lv{font-size:11px;color:#ffd34e;font-weight:700;letter-spacing:.05em}
+  #coin-bar-outer{height:8px;border-radius:4px;background:rgba(255,211,78,.14);overflow:hidden;margin-top:3px;border:1px solid rgba(255,211,78,.22)}
+  #coin-bar-inner{height:100%;width:0;background:linear-gradient(90deg,#ffd34e,#fff0a8);transition:width .15s}
+  .coin-count{font-size:11px;color:#cfeaff;font-variant-numeric:tabular-nums;text-align:right;margin-top:-2px}
+
+  #weapons{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .wpn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:8px;background:rgba(143,224,255,.06);border:1px solid rgba(143,224,255,.14);transition:background .2s,border-color .2s}
+  .wpn.has{background:rgba(143,224,255,.12)}
+  .wpn.maxed{background:rgba(255,211,78,.16);border-color:rgba(255,211,78,.5)}
+  .wpn-ico{width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+  .wpn-lv{font-size:9.5px;color:#9fd6f0;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  .wpn.maxed .wpn-lv{color:#ffd34e;font-weight:700}
+
+  #tools{bottom:14px;left:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  #mute-btn{pointer-events:auto;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:#eaf6ff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #hint{font-size:11px;color:#7fb8d8;letter-spacing:.05em;max-width:200px;line-height:1.6}
+
+  /* 关卡过场 */
+  #overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(900px 700px at 50% 40%, rgba(10,74,122,.55), rgba(4,18,31,.86) 70%);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .35s}
+  #overlay.hidden{opacity:0;pointer-events:none}
+  .card{width:min(470px,92vw);text-align:center;padding:30px 26px;background:var(--glass);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .game-title{font-size:clamp(30px,6vw,48px);font-weight:800;letter-spacing:.18em;background:linear-gradient(90deg,var(--azure-bright),var(--azure) 40%,#fff 52%,var(--azure) 60%,var(--azure-bright));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;background-size:200% auto;animation:shimmer 6s linear infinite;text-shadow:0 0 28px rgba(42,163,232,.25)}
+  @keyframes shimmer{to{background-position:200% center}}
+  .game-sub{margin:8px 0 18px;font-size:12px;letter-spacing:.34em;color:#9fd6f0}
+  .final-score{font-size:15px;color:#cfeaff;margin-bottom:4px}
+  .final-score b{color:var(--jade);font-size:22px;vertical-align:-1px;margin:0 4px}
+  .final-best{font-size:13px;color:var(--gold);margin-bottom:6px}
+  .final-wp{font-size:11px;color:#9fd6f0;margin-bottom:16px;line-height:1.7}
+  .play-btn{margin-top:4px;padding:13px 38px;font-size:16px;font-weight:700;letter-spacing:.14em;color:#04121f;background:linear-gradient(180deg,#8fe0ff,#2aa3e8);border:none;border-radius:999px;cursor:pointer;box-shadow:0 10px 26px rgba(42,163,232,.4);transition:transform .1s, box-shadow .2s}
+  .play-btn:hover{box-shadow:0 14px 32px rgba(42,163,232,.6)}
+  .play-btn:active{transform:translateY(2px) scale(.98)}
+  .how{margin-top:16px;font-size:11.5px;line-height:1.8;color:#8fc6e2;letter-spacing:.03em;text-align:left}
+  .how b{color:#cfeaff}
+  .how .key{display:inline-block;padding:0 5px;border:1px solid var(--line);border-radius:4px;color:#cfeaff;margin:0 1px}
+  .legend{display:flex;justify-content:center;gap:9px;margin:6px 0 10px;flex-wrap:wrap}
+  .legend span{font-size:10.5px;color:#cfeaff}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:middle}
+  .new-best{display:inline-block;margin-bottom:12px;padding:3px 12px;font-size:12px;font-weight:700;color:#04121f;background:var(--jade);border-radius:999px;letter-spacing:.1em}
+
+  /* 技能商店 */
+  #skill-shop{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:14px;background:radial-gradient(900px 700px at 50% 40%, rgba(10,74,122,.6), rgba(4,18,31,.9) 70%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #skill-shop.show{display:flex}
+  .shop-card{width:min(720px,94vw);max-height:92vh;padding:22px;display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;overflow:hidden}
+  .shop-title{font-size:20px;font-weight:800;letter-spacing:.1em;color:var(--gold-bright);margin-bottom:4px}
+  .shop-sub{font-size:11px;color:#9fd6f0;letter-spacing:.18em;margin-bottom:18px}
+  .shop-coins{display:inline-block;margin-bottom:16px;padding:5px 14px;border-radius:999px;background:rgba(255,211,78,.14);border:1px solid rgba(255,211,78,.4);font-size:13px;color:var(--gold-bright);font-variant-numeric:tabular-nums}
+  .shop-coins b{font-size:16px;margin-right:3px}
+  #skill-cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 2px 8px;align-content:flex-start}
+  #skill-cards::-webkit-scrollbar{width:6px}
+  #skill-cards::-webkit-scrollbar-thumb{background:rgba(143,224,255,.3);border-radius:3px}
+  .skill-card{width:180px;padding:18px 14px;border-radius:16px;background:rgba(8,28,48,.6);border:2px solid var(--line);cursor:pointer;transition:transform .12s, box-shadow .2s, border-color .2s;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .skill-card:hover{transform:translateY(-4px) scale(1.03)}
+  .skill-card.disabled{opacity:.4;cursor:not-allowed}
+  .skill-card.disabled:hover{transform:none}
+  .sc-icon{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3)}
+  .sc-name{font-size:15px;font-weight:700;letter-spacing:.06em}
+  .sc-lv{font-size:11px;color:#9fd6f0}
+  .sc-lv b{color:var(--gold-bright)}
+  .sc-desc{font-size:10.5px;color:#8fc6e2;line-height:1.5;min-height:30px}
+  .sc-price{margin-top:4px;font-size:14px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+  .shop-skip{margin-top:18px;padding:9px 26px;font-size:13px;color:#9fd6f0;background:transparent;border:1px solid var(--line);border-radius:999px;cursor:pointer;letter-spacing:.1em}
+  .shop-skip:hover{background:rgba(143,224,255,.1)}
+
+  /* 关卡过场卡 */
+  #lv-title{font-size:clamp(28px,5.5vw,44px);font-weight:800;letter-spacing:.18em;color:var(--azure-bright);text-shadow:0 0 28px rgba(42,163,232,.4)}
+  #lv-sub{margin:10px 0 4px;font-size:13px;letter-spacing:.3em;color:#9fd6f0}
+  #lv-desc{font-size:12px;color:#8fc6e2;margin-top:14px;line-height:1.7}
+
+  /* 暂停遮罩 */
+  #pause-overlay{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;background:radial-gradient(900px 700px at 50% 40%, rgba(10,74,122,.5), rgba(4,18,31,.85) 70%);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  #pause-overlay.show{display:flex}
+  .pause-card{text-align:center;padding:32px 40px;background:var(--glass);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .pause-title{font-size:38px;font-weight:800;letter-spacing:.18em;color:var(--azure-bright);text-shadow:0 0 28px rgba(42,163,232,.4)}
+  .pause-sub{margin:8px 0 22px;font-size:12px;letter-spacing:.34em;color:#9fd6f0}
+  .pause-hint{margin-top:14px;font-size:11.5px;color:#8fc6e2}
+  .pause-hint .key{display:inline-block;padding:0 5px;border:1px solid var(--line);border-radius:4px;color:#cfeaff;margin:0 1px}
+
+  @media (max-width:600px){
+    #fort-panel{width:240px;padding:10px}
+    #stats{min-width:110px;font-size:11px;padding:8px 10px}
+    #hint{display:none}
+    .skill-card{width:150px;padding:14px 10px}
+  }
+</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="level-bar" class="panel">
+      <span class="lname" id="ui-lvname">L1 暖流浅海</span>
+      <span class="lkill" id="ui-lvsub">CALM CURRENTS</span>
+    </div>
+    <div id="boss-warn">⚠ <span id="boss-warn-text">BOSS 来袭</span></div>
+
+    <div id="stats" class="panel">
+      <div class="stat-row"><span class="stat-label">得分</span><span class="stat-val score" id="ui-score">0</span></div>
+      <div class="stat-row"><span class="stat-label">击杀</span><span class="stat-val" id="ui-kill">0</span></div>
+      <div id="best">最高：<span id="ui-best">0</span></div>
+    </div>
+
+    <div id="fort-panel" class="panel">
+      <div class="fp-title">◈ <b>能量护盾塔</b><span class="fp-tier" id="ui-tier">单管 · T1</span></div>
+      <div>
+        <div id="fort-bar-outer"><div id="fort-bar-inner"></div></div>
+        <div id="fort-num">300 / 300</div>
+      </div>
+      <div class="coin-row">
+        <div class="coin-ico" style="background:radial-gradient(circle at 35% 30%,#7dffc4,#4be0a6 60%,#1a8a5a);box-shadow:0 0 8px rgba(75,224,166,.6)"></div>
+        <div class="coin-mid">
+          <div class="coin-lv" style="color:#7dffc4">炮台 <span id="ui-cannonlv">LV1/20</span></div>
+          <div id="coin-bar-outer" style="background:rgba(75,224,166,.14);border-color:rgba(75,224,166,.22)"><div id="coin-bar-inner" style="background:linear-gradient(90deg,#4be0a6,#7dffc4)"></div></div>
+        </div>
+      </div>
+      <div class="coin-count" style="color:#7dffc4">经验 <span id="ui-exp">0</span> / <span id="ui-expneed">20</span> 升级</div>
+      <div class="coin-row" style="margin-top:2px">
+        <div class="coin-ico"></div>
+        <div class="coin-mid">
+          <div class="coin-lv">金币（购买武器）</div>
+        </div>
+        <div style="font-size:14px;font-weight:700;color:#ffd34e;font-variant-numeric:tabular-nums">💰 <span id="ui-coin">0</span></div>
+      </div>
+      <div id="weapons"></div>
+      <div id="combo-wrap" style="display:none">
+        <div style="height:7px;border-radius:4px;background:rgba(255,158,42,.16);overflow:hidden;border:1px solid rgba(255,158,42,.3)">
+          <div id="combo-bar-inner" style="height:100%;width:100%;background:linear-gradient(90deg,#ff9e2a,#ffd34e)"></div>
+        </div>
+        <div style="font-size:10px;color:#ff9e2a;text-align:center;margin-top:2px;letter-spacing:.05em" id="combo-text">COMBO x1</div>
+      </div>
+      <div id="passives" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px"></div>
+    </div>
+
+    <div id="tools">
+      <button id="mute-btn" aria-label="静音切换">♪</button>
+      <div id="hint">移动瞄准 · 点击发射<br>空格 暂停 · 升级时选购技能</div>
+    </div>
+  </div>
+
+  <!-- 开始 / 结算 / 关卡过场 -->
+  <div id="overlay">
+    <div class="card" id="ov-card">
+      <div id="ov-title">
+        <div class="game-title">深海进化</div>
+        <div class="game-sub">LEVELS&nbsp;·&nbsp;BOSS&nbsp;·&nbsp;FISH&nbsp;DOOM</div>
+      </div>
+      <div id="ov-level" style="display:none">
+        <div id="lv-title">L2</div>
+        <div id="lv-sub">SECOND WAVE</div>
+        <div id="lv-desc"></div>
+      </div>
+      <div id="ov-result" style="display:none">
+        <div class="final-score">本局得分<b id="ov-score">0</b></div>
+        <div class="final-best">最高得分 <span id="ov-best">0</span></div>
+        <div class="final-wp" id="ov-wp"></div>
+        <div id="ov-newbest" class="new-best" style="display:none">新纪录！</div>
+      </div>
+      <button class="play-btn" id="play-btn">开始游戏</button>
+      <div class="how" id="ov-how">
+        <b>玩法</b>：鱼群涌向能量塔啃咬护盾，移动鼠标瞄准、<span class="key">点击</span>发射消灭它们；<span class="key">空格</span>暂停。<br>
+        <b>关卡</b>：4 个关卡逐级推进——暖流浅海→暗礁险境→深渊巨影→鱼灾 BOSS 战，击杀目标达成自动进入下一关。
+        <div class="legend">
+          <span><i style="background:var(--w-shot)"></i>散弹</span>
+          <span><i style="background:var(--w-zap)"></i>电击</span>
+          <span><i style="background:var(--w-poison)"></i>毒药</span>
+          <span><i style="background:var(--w-frost)"></i>冰冻</span>
+          <span><i style="background:var(--w-rocket)"></i>火箭</span>
+        </div>
+        <b>成长</b>：金币升级炮台（每 5 级形态质变）；炮台升级时弹出<b>三选一技能卡</b>，花金币购买特殊武器。<br>
+        <b>BOSS</b>：后期出现巨齿鲨/蓝鲸/深海巨蟒/史前海兽，各具绝技。失败 = 护盾归零。
+      </div>
+    </div>
+  </div>
+
+  <!-- 技能商店 -->
+  <div id="skill-shop">
+    <div class="shop-card">
+      <div class="shop-title">炮台升级！选择一项强化</div>
+      <div class="shop-sub">CHOOSE YOUR POWER</div>
+      <div class="shop-coins">💰 <b id="shop-coin">0</b>金币</div>
+      <div id="skill-cards"></div>
+      <button class="shop-skip" id="shop-skip">跳过（不购买）</button>
+    </div>
+  </div>
+
+  <!-- 暂停遮罩 -->
+  <div id="pause-overlay">
+    <div class="pause-card">
+      <div class="pause-title">已暂停</div>
+      <div class="pause-sub">PAUSED</div>
+      <button class="play-btn" id="resume-btn">继续游戏</button>
+      <div class="pause-hint">按 <span class="key">空格</span> 继续</div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+/* ============================================================
+   深海进化 V5 —— 关卡制 + BOSS鱼 + 金币购技 + 程序合成BGM
+   单文件 Canvas，零依赖；deltaTime 驱动主循环。
+   ============================================================ */
+
+/* ---------- 1. 配置 ---------- */
+const CONFIG = {
+  cannonMaxLv: 20,
+
+  fishTypes: [
+    // exp=经验值（升炮台用），coin=金币（买武器用），双资源分离
+    { name:"小鱼", r:14, speed:62, value:2,  hp:3,   atk:2,  exp:3,  coin:1, body:"#7fd0ff", fin:"#3aa0e0" },
+    { name:"黄鱼", r:18, speed:56, value:5,  hp:6,   atk:4,  exp:6,  coin:2, drop:0.20, body:"#ffd34e", fin:"#e0a020" },
+    { name:"红鱼", r:22, speed:50, value:10, hp:12,  atk:7,  exp:12, coin:3, drop:0.26, body:"#ff7a59", fin:"#d04020" },
+    { name:"紫鱼", r:26, speed:44, value:18, hp:20,  atk:10, exp:20, coin:5, drop:0.32, body:"#c08bff", fin:"#8a4fe0" },
+    { name:"金王", r:34, speed:36, value:40, hp:36,  atk:14, exp:45, coin:8, drop:0.40, body:"#ffe07a", fin:"#ff9e2a", gold:true },
+  ],
+
+  // 小型特殊鱼（沿用 V4）
+  specialFish: [
+    { key:"charger",  name:"冲撞鱼",  unlock:0, hpMul:6, r:40, speed:78, atkMul:3, color:"#ff3a3a", fin:"#8a1010", cd:1.2 },
+    { key:"splitter", name:"自爆鱼",  unlock:0, hpMul:1.2,r:20, speed:58, atkMul:2, color:"#ff9e2a", fin:"#c05010", cd:0 },
+    { key:"spawner",  name:"鱼母",    unlock:0, hpMul:4, r:30, speed:30, atkMul:1, color:"#e06bd6", fin:"#8a2a8a", cd:2.5 },
+    { key:"healer",   name:"治愈鱼",  unlock:0, hpMul:2.5,r:24, speed:38, atkMul:0.5,color:"#4be0a6", fin:"#1a8a5a", cd:1.2, healR:130 },
+  ],
+
+  // 4 大 BOSS 鱼
+  bossFish: [
+    { key:"megashark", name:"巨齿鲨",  r:50, hpMul:10, speed:95, atkBase:18, color:"#7a8a9a", fin:"#3a4a5a", value:120, coin:80,  warn:"⚠ 巨齿鲨来袭 · 高速撕咬" },
+    { key:"whale",     name:"蓝鲸",    r:70, hpMul:25, speed:24, atkBase:30, color:"#5a9ad0", fin:"#2a5a8a", value:200, coin:150, warn:"⚠ 蓝鲸降临 · 巨物碾压" },
+    { key:"serpent",   name:"深海巨蟒",r:44, hpMul:12, speed:60, atkBase:16, color:"#6be06b", fin:"#2a8a3a", value:160, coin:120, warn:"⚠ 深海巨蟒 · 蜿蜒缠绕" },
+    { key:"leviathan", name:"史前海兽",r:60, hpMul:20, speed:40, atkBase:24, color:"#c08bff", fin:"#6a2a8a", value:300, coin:220, warn:"⚠ 史前海兽 · 终极之灾" },
+  ],
+
+  // 关卡：fishWeights=[小鱼,黄,红,紫,金] / specialChance / bossChance / target
+  levels: [
+    { name:"L1 暖流浅海", sub:"CALM CURRENTS", desc:"只有普通鱼群，熟悉操作、积累金币。", fishW:[7,5,2,0,0], specialChance:0,    bossChance:0,    target:25, targetBoss:false },
+    { name:"L2 暗礁险境", sub:"DANGEROUS REEF", desc:"特殊鱼登场：冲撞、自爆、召唤、治愈。", fishW:[5,5,3,1,0], specialChance:0.10, bossChance:0,    target:40, targetBoss:false },
+    { name:"L3 深渊巨影", sub:"ABYSS SHADOW",   desc:"无小鱼，只有大鱼与特殊鱼，压力升级。", fishW:[0,2,4,4,3], specialChance:0.14, bossChance:0.04, target:30, targetBoss:false },
+    { name:"L4 鱼灾",     sub:"FISH DOOM",      desc:"BOSS 潮涌：巨齿鲨、蓝鲸、巨蟒、海兽。击杀 5 只 BOSS 通关！", fishW:[1,2,3,3,2], specialChance:0.10, bossChance:0.22, target:5,  targetBoss:true },
+  ],
+
+  fortMaxHp: 300, fortHpPerLv: 80, fortR: 36,
+  bulletSpeed: 660,
+  spawnMin: 0.45, netAnim: 0.42,
+  magnetR: 900, magnetPull: 620,
+  spawnDepthTop: 0.06, spawnDepthBot: 0.62,
+
+  // 5 种武器（满级 20）。base=起价，costPerLv=每级涨幅。
+  // 价格刻意压低，确保「该等级击杀产出」至少够买一种；武器等级越高越贵。
+  weaponDefs: [
+    { key:"shot",   name:"散弹", color:"#ffd34e", max:20, base:15, costPerLv:12, desc:"每次发射额外多发" },
+    { key:"zap",    name:"电击", color:"#8fe0ff", max:20, base:18, costPerLv:14, desc:"命中链传附近鱼" },
+    { key:"poison", name:"毒药", color:"#7be36b", max:20, base:16, costPerLv:13, desc:"持续掉血 debuff" },
+    { key:"frost",  name:"冰冻", color:"#9fd8ff", max:20, base:16, costPerLv:13, desc:"减速鱼群" },
+    { key:"rocket", name:"火箭", color:"#ff7a59", max:20, base:20, costPerLv:16, desc:"命中爆炸 AOE" },
+  ],
+  // 5 种被动词条（满级 10），驱动武器进化。比武器便宜。
+  passiveDefs: [
+    { key:"pierce",    name:"穿透", color:"#ffd34e", max:10, base:9,  costPerLv:8,  desc:"子弹额外穿透鱼", evo:"shot" },
+    { key:"chain",     name:"导电", color:"#8fe0ff", max:10, base:11, costPerLv:9,  desc:"电击链数 +N", evo:"zap" },
+    { key:"corrosion", name:"腐蚀", color:"#7be36b", max:10, base:10, costPerLv:8,  desc:"毒 DPS +N0%", evo:"poison" },
+    { key:"chill",     name:"极寒", color:"#9fd8ff", max:10, base:10, costPerLv:8,  desc:"冰冻强度 +N0%", evo:"frost" },
+    { key:"blast",     name:"爆破", color:"#ff7a59", max:10, base:12, costPerLv:10, desc:"火箭爆炸范围 +N0%", evo:"rocket" },
+  ],
+  // 武器进化表：武器满级 + 对应被动满级 → 进化为超武
+  evolutionDefs: [
+    { weapon:"shot",   passive:"pierce",    name:"深渊贯穿者", color:"#fff0a8", desc:"子弹穿透所有鱼不消失" },
+    { weapon:"zap",    passive:"chain",     name:"雷霆风暴",   color:"#c8a8ff", desc:"链电范围×2，额外劈 3 条" },
+    { weapon:"poison", passive:"corrosion", name:"剧毒瘟疫",   color:"#a8ff7b", desc:"毒可传染附近鱼" },
+    { weapon:"frost",  passive:"chill",     name:"绝对零度",   color:"#bfe8ff", desc:"冰冻时长×2，冻伤+50%" },
+    { weapon:"rocket", passive:"blast",     name:"末日核弹",   color:"#ff9e2a", desc:"爆炸范围×2，连环爆炸" },
+  ],
+};
+
+/* ---------- 1b. 等级 / 难度函数 ---------- */
+function cannonLevel(lv){
+  lv = clamp(lv, 0, CONFIG.cannonMaxLv-1);
+  const tier = Math.floor(lv/5), inTier = lv%5;
+  const barrelsBase = [1,1,2,3,4][tier];
+  const barrels = tier>=2 ? barrelsBase + inTier : barrelsBase;
+  return { netR: 60+lv*5, dmg: 1.2+lv*0.5, fireCd: Math.max(0.14,0.42-lv*0.014), tier, barrels, form:["单管","双管","三管","散射"][tier] };
+}
+function cannonUpgradeNeed(lv){ return 20 + lv*15; }
+// 经验升级需求（每级击杀若干鱼即可，曲线平缓）
+function cannonExpNeed(lv){ return Math.round(20 + lv*18 + lv*lv*1.2); }
+// 关卡由炮台等级决定：1-5=L1, 6-10=L2, 11-15=L3, 16-20=L4
+function levelForCannonLv(lv){ return Math.min(3, Math.floor(lv/5)); }
+function curLevel(){ return CONFIG.levels[Math.min(levelForCannonLv(state.cannonLv), CONFIG.levels.length-1)]; }
+// 难度缩放（斜率加大，中后期更强）
+function fishHpScale(lv){ return 1 + lv*0.22; }
+function fishAtkScale(lv){ return 1 + lv*0.18; }
+function spawnIntervalFor(lv){ return Math.max(CONFIG.spawnMin, 1.6 - lv*0.055); }
+function fortMaxForLv(lv){ return CONFIG.fortMaxHp + lv*CONFIG.fortHpPerLv; }
+// 关卡血量倍率（L3/L4 更耐打）
+function levelHpMul(level){ return [1, 1, 1.3, 1.7][level] || 2.0; }
+
+/* ---------- 2. 画布与状态 ---------- */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+let W=0,H=0,DPR=1;
+function fortPos(){ return { x: W/2, y: H-40 }; }
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.floor(W*DPR); canvas.height = Math.floor(H*DPR);
+  canvas.style.width = W+"px"; canvas.style.height = H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize", resize); resize();
+
+function freshWeapons(){ return CONFIG.weaponDefs.map(d => ({ key:d.key, level:0 })); }
+function wpnLv(key){ return state.weapons.find(w=>w.key===key).level; }
+function wpnDef(key){ return CONFIG.weaponDefs.find(d=>d.key===key); }
+function freshPassives(){ return CONFIG.passiveDefs.map(d => ({ key:d.key, level:0 })); }
+function passiveLv(key){ const p=state.passives.find(p=>p.key===key); return p?p.level:0; }
+function passiveDef(key){ return CONFIG.passiveDefs.find(d=>d.key===key); }
+function wpnEvolved(weaponKey){ return !!state.evolutions[weaponKey]; }
+function evoDef(weaponKey){ return CONFIG.evolutionDefs.find(e=>e.weapon===weaponKey); }
+function comboMult(combo){ return 1 + Math.min(combo, 50) * 0.04; }   // 1.0x ~ 3.0x
+function cannonBase(){ return cannonLevel(state.cannonLv); }
+
+const state = {
+  mode:"menu",     // menu | playing | shop | over | transition
+  level:0, levelKills:0, levelBossKills:0,
+  score:0, kill:0,
+  best:+(localStorage.getItem("fishEvoBestV5")||0),
+  cannonLv:0, coin:0, exp:0,
+  aim:-Math.PI/2,
+  fortHp:CONFIG.fortMaxHp, fortHpMax:CONFIG.fortMaxHp,
+  fortHit:0, fireCd:0,
+  weapons:freshWeapons(), passives:freshPassives(), evolutions:{},
+  fishes:[], bullets:[], nets:[], drops:[], beams:[], magnetBeams:[], bossShots:[],
+  particles:[], floats:[], bubbles:[],
+  shake:0, hitStop:0, flash:0, flashColor:"#ffffff",
+  combo:0, comboTimer:0,
+  spawnTimer:0.5, bossTimer:6, time:0,
+  muted:false, bgmOn:false,
+};
+
+/* ---------- 3. 工具 ---------- */
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+function lighten(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;r=Math.round(r+(255-r)*amt);g=Math.round(g+(255-g)*amt);b=Math.round(b+(255-b)*amt);return `rgb(${r},${g},${b})`;}
+const dist2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy;};
+const choice=arr=>arr[(Math.random()*arr.length)|0];
+
+/* ---------- 4. 音效 + BGM ---------- */
+let audioCtx=null;
+function ensureAudio(){ if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){audioCtx=null;}} }
+function beep(freq,dur,type="sine",vol=0.07){
+  if(state.muted||!audioCtx)return;
+  const t0=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t0);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  o.connect(g).connect(audioCtx.destination);o.start(t0);o.stop(t0+dur+.02);
+}
+const sfx={
+  shoot(){beep(520,.07,"square",.045);}, hit(){beep(360,.05,"sine",.04);},
+  kill(){beep(880,.09,"triangle",.07);setTimeout(()=>beep(1180,.07,"triangle",.06),55);},
+  bite(){beep(150,.08,"sawtooth",.05);}, coin(){beep(990,.06,"triangle",.06);setTimeout(()=>beep(1320,.06,"triangle",.05),50);},
+  up(){beep(660,.08,"square",.06);setTimeout(()=>beep(990,.10,"square",.06),80);},
+  tier(){beep(523,.10,"square",.07);setTimeout(()=>beep(659,.10,"square",.07),90);setTimeout(()=>beep(880,.14,"square",.07),180);},
+  zap(){beep(1400,.05,"sawtooth",.04);}, boom(){beep(120,.18,"sawtooth",.07);},
+  spawn(){beep(300,.08,"triangle",.05);}, heal(){beep(1320,.05,"sine",.04);},
+  bossWarn(){beep(110,.4,"sawtooth",.09);setTimeout(()=>beep(90,.5,"sawtooth",.09),300);},
+  buy(){beep(740,.06,"triangle",.06);setTimeout(()=>beep(1040,.06,"triangle",.05),50);setTimeout(()=>beep(1320,.08,"triangle",.05),100);},
+  levelUp(){beep(523,.10,"triangle",.08);setTimeout(()=>beep(659,.10,"triangle",.08),100);setTimeout(()=>beep(784,.12,"triangle",.08),200);setTimeout(()=>beep(1046,.16,"triangle",.08),300);},
+  over(){beep(220,.30,"sawtooth",.08);setTimeout(()=>beep(140,.40,"sawtooth",.08),160);},
+};
+
+/* BGM：程序合成循环旋律 + 低频 drone */
+const BGM = {
+  timer:null, idx:0,
+  // 五声音阶（A 小调氛围），频率
+  scale:[220,246.94,277.18,329.63,369.99,440,493.88,554.37],
+  // 低音根音序列
+  bass:[110,110,146.83,130.81],
+  bassIdx:0, nextTime:0,
+  master:null, drone:null,
+  start(){
+    if(!audioCtx||state.bgmOn)return;
+    state.bgmOn=true;
+    if(!this.master){
+      this.master=audioCtx.createGain(); this.master.gain.value=0.16; this.master.connect(audioCtx.destination);
+    }
+    this.master.gain.setTargetAtTime(state.muted?0:0.16, audioCtx.currentTime, 0.3);
+    // 低频 drone
+    if(!this.drone){
+      this.drone=audioCtx.createOscillator(); this.drone.type="sine"; this.drone.frequency.value=55;
+      const dg=audioCtx.createGain(); dg.gain.value=0.5;
+      this.drone.connect(dg).connect(this.master); this.drone.start();
+      this.droneGain=dg;
+    }
+    this.idx=0; this.bassIdx=0; this.nextTime=audioCtx.currentTime+0.1;
+    const tick=()=>{
+      if(!state.bgmOn||!audioCtx)return;
+      const now=audioCtx.currentTime;
+      while(this.nextTime < now+0.5){
+        // 主旋律：每拍一个音（轻柔竖琴感 = 正弦 + 快速衰减包络）
+        const note=this.scale[this.idx % this.scale.length];
+        this.playNote(note, this.nextTime, 0.9, "sine", 0.5);
+        // 偶尔加和声
+        if(this.idx%4===0) this.playNote(note*1.5, this.nextTime, 0.7, "sine", 0.25);
+        // 低音：每 4 拍换一次
+        if(this.idx%4===0){ const b=this.bass[this.bassIdx%this.bass.length]; this.playNote(b, this.nextTime, 1.6, "triangle", 0.6); this.bassIdx++; }
+        this.idx++;
+        this.nextTime += 0.42; // ~142BPM
+      }
+      this.timer=setTimeout(tick, 200);
+    };
+    tick();
+  },
+  playNote(freq, t0, dur, type, vol){
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g).connect(this.master);
+    o.start(t0); o.stop(t0+dur+0.05);
+  },
+  stop(){
+    state.bgmOn=false;
+    if(this.timer){clearTimeout(this.timer);this.timer=null;}
+    if(this.master) this.master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2);
+  },
+  setMuted(m){
+    if(this.master&&audioCtx) this.master.gain.setTargetAtTime(m?0:0.16, audioCtx.currentTime, 0.2);
+  }
+};
+
+/* ---------- 5. 鱼生成（普通/特殊/BOSS，按关卡） ---------- */
+function spawnFish(){
+  const lv=state.cannonLv, lvl=curLevel();
+  // 1) BOSS 概率
+  if(lvl.bossChance>0 && Math.random()<lvl.bossChance){
+    const pool = state.level>=3 ? CONFIG.bossFish : CONFIG.bossFish.slice(0,1);
+    spawnBoss(choice(pool));
+    return;
+  }
+  // 2) 小特殊鱼
+  if(lvl.specialChance>0 && Math.random()<lvl.specialChance){
+    spawnSpecialFish(choice(CONFIG.specialFish));
+    return;
+  }
+  // 3) 普通鱼按关卡权重
+  const w=lvl.fishW;
+  let total=w.reduce((a,b)=>a+b,0), r=Math.random()*total, idx=0;
+  for(let i=0;i<w.length;i++){r-=w[i];if(r<=0){idx=i;break;}}
+  spawnNormalFish(CONFIG.fishTypes[idx]);
+}
+function makeFishCommon(t, hp, atk){
+  const fromLeft = Math.random()<0.5;
+  const top = H*CONFIG.spawnDepthTop, bot = H*CONFIG.spawnDepthBot;
+  const y = rand(top+t.r, bot-t.r);
+  const fp = fortPos();
+  const ang = Math.atan2(fp.y-y, fp.x-(fromLeft?-t.r:W+t.r));
+  return {
+    x: fromLeft?-t.r-10:W+t.r+10, y, baseY:y,
+    vx:Math.cos(ang)*t.speed, vy:Math.sin(ang)*t.speed,
+    angle:ang, hp, hpMax:hp, atk, atkCd:0,
+    phase:rand(0,Math.PI*2), tail:rand(0,Math.PI*2),
+    hitFlash:0, poison:null, slow:null, shield:null,
+    special:null, isBoss:false, ability:0,
+  };
+}
+function spawnNormalFish(t){
+  const lv=state.cannonLv, lvl=state.level;
+  const hp = t.hp * fishHpScale(lv) * levelHpMul(lvl);
+  const atk = t.atk * fishAtkScale(lv);
+  const f = makeFishCommon(t, hp, atk); f.type=t; f.speed=t.speed; f.value=t.value;
+  state.fishes.push(f);
+}
+function spawnSpecialFish(s){
+  const lv=state.cannonLv, lvl=state.level;
+  const hp = 20 * fishHpScale(lv) * s.hpMul * levelHpMul(lvl);
+  const atk = 7 * fishAtkScale(lv) * s.atkMul;
+  const t = { name:s.name, r:s.r, speed:s.speed, value:25, body:s.color, fin:s.fin, special:true };
+  const f = makeFishCommon(t, hp, atk); f.type=t; f.speed=s.speed; f.special=s.key; f.specDef=s; f.value=25+lv*2;
+  state.fishes.push(f); sfx.spawn();
+}
+function spawnBoss(b){
+  const lv=state.cannonLv, lvl=state.level;
+  const hp = 30 * fishHpScale(lv) * b.hpMul * levelHpMul(lvl);
+  const atk = b.atkBase * fishAtkScale(lv);
+  const t = { name:b.name, r:b.r, speed:b.speed, value:b.value, body:b.color, fin:b.fin, special:true, boss:b.key };
+  const f = makeFishCommon(t, hp, atk);
+  f.type=t; f.speed=b.speed; f.isBoss=true; f.bossDef=b; f.value=b.value;
+  f.bossKey=b.key; f.stage=1; f.projCd=2; f.segments=null; f.path=null;
+  state.fishes.push(f);
+  showBossWarn(b.warn); sfx.bossWarn();
+  state.shake=Math.min(12,state.shake+5);
+}
+function showBossWarn(text){
+  const el=document.getElementById("boss-warn");
+  document.getElementById("boss-warn-text").textContent=text;
+  el.style.display="block";
+  clearTimeout(showBossWarn._t);
+  showBossWarn._t=setTimeout(()=>{el.style.display="none";},4000);
+}
+
+/* ---------- 6. 鱼 update（普通/特殊/BOSS） ---------- */
+function updateFish(f, dt){
+  if(f.hp<=0)return;
+  // debuff
+  if(f.slow&&f.slow.rem>0){ f.slow.rem-=dt; if(f.slow.rem<=0)f.slow=null; }
+  if(f.poison&&f.poison.rem>0){ damageFish(f, f.poison.dps*dt, true); f.poison.rem-=dt; if(f.poison.rem<=0)f.poison=null; }
+
+  if(f.isBoss){ updateBossFish(f,dt); }
+  else if(f.special){ updateSpecialFish(f,dt); }
+
+  // 标准移动（BOSS/特殊可能 lockMove）
+  if(!f.lockMove){
+    const fp=fortPos();
+    const dx=fp.x-f.x, dy=fp.y-f.y, d=Math.hypot(dx,dy)||1;
+    let spd=f.speed; if(f.slow)spd*=0.45;
+    const want=Math.atan2(dy,dx);
+    let diff=want-f.angle; while(diff>Math.PI)diff-=Math.PI*2; while(diff<-Math.PI)diff+=Math.PI*2;
+    f.angle+=clamp(diff,-2.4*dt,2.4*dt);
+    const stopD=CONFIG.fortR+f.type.r+4;
+    if(d>stopD){
+      f.vx=Math.cos(f.angle)*spd; f.vy=Math.sin(f.angle)*spd;
+      f.x+=f.vx*dt; f.y+=f.vy*dt;
+    } else { f.vx=0; f.vy=0; attackFortByFish(f,dt); }
+  }
+  f.lockMove=false;
+  f.phase+=dt*1.6; f.tail+=dt*(8+f.speed*.05);
+  if(f.hitFlash>0)f.hitFlash-=dt;
+}
+function attackFortByFish(f, dt){
+  f.atkCd-=dt;
+  if(f.atkCd<=0){
+    f.atkCd=0.6;
+    damageFort(f.atk);
+    spawnHitParticles(fortPos().x, fortPos().y-8, "#ff8a5a");
+    state.shake=Math.min(8,state.shake+2.2); state.fortHit=0.18; sfx.bite();
+  }
+}
+function updateSpecialFish(f, dt){
+  const fp=fortPos(); const dx=fp.x-f.x,dy=fp.y-f.y,d=Math.hypot(dx,dy)||1;
+  const s=f.specDef;
+  if(f.special==="charger"){
+    f.angle=Math.atan2(dy,dx);
+    const cs=s.speed*1.15; f.vx=Math.cos(f.angle)*cs; f.vy=Math.sin(f.angle)*cs;
+    f.x+=f.vx*dt; f.y+=f.vy*dt; f.lockMove=true;
+    if(Math.random()<0.6)state.particles.push({x:f.x,y:f.y,vx:rand(-10,10),vy:rand(-10,10),life:.4,max:.4,color:"#ff5a5a"});
+    if(d<CONFIG.fortR+f.type.r){ f.atkCd-=dt; if(f.atkCd<=0){ f.atkCd=s.cd; damageFort(f.atk); state.shake=Math.min(14,state.shake+6); state.fortHit=0.25; sfx.boom(); spawnHitParticles(fp.x,fp.y-8,"#ff3a3a"); const back=f.angle+Math.PI; f.x+=Math.cos(back)*40; f.y+=Math.sin(back)*40; } }
+  } else if(f.special==="spawner"){
+    f.ability-=dt;
+    if(f.ability<=0 && d>CONFIG.fortR+f.type.r+30){
+      f.ability=s.cd;
+      for(let i=0;i<2;i++){ const t=CONFIG.fishTypes[0]; const hp=t.hp*fishHpScale(state.cannonLv)*levelHpMul(state.level); const atk=t.atk*fishAtkScale(state.cannonLv); const nf=makeFishCommon(t,hp,atk); nf.type=t; nf.speed=t.speed; nf.x=f.x+rand(-20,20); nf.y=f.y+rand(-20,20); nf.angle=Math.atan2(fp.y-nf.y,fp.x-nf.x); nf.vx=Math.cos(nf.angle)*nf.speed; nf.vy=Math.sin(nf.angle)*nf.speed; state.fishes.push(nf); }
+      for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2;state.particles.push({x:f.x,y:f.y,vx:Math.cos(a)*60,vy:Math.sin(a)*60,life:.5,max:.5,color:"#e06bd6"});}
+      sfx.spawn();
+    }
+  } else if(f.special==="healer"){
+    f.ability-=dt;
+    if(f.ability<=0){ f.ability=s.cd; const heal=7*fishHpScale(state.cannonLv)*0.6; let healed=0;
+      for(const o of state.fishes){ if(o===f||o.hp<=0)continue; if(dist2(o.x,o.y,f.x,f.y)<s.healR*s.healR){ if(o.hp<o.hpMax){o.hp=Math.min(o.hpMax,o.hp+heal);healed++; if(healed<3)state.floats.push({x:o.x,y:o.y-o.type.r-8,vy:-25,life:.6,max:.6,text:"+"+Math.round(heal),color:"#4be0a6"});} o.shield={amount:heal*0.5}; } }
+      if(healed>0){sfx.heal(); state.particles.push({x:f.x,y:f.y,vx:0,vy:0,life:.3,max:.3,color:"#4be0a6",ring:true,r:s.healR});}
+    }
+  } else if(f.special==="splitter"){
+    if(d<CONFIG.fortR+f.type.r){ explodeSplitter(f); f.hp=0; f.dead=true; }
+  }
+}
+// BOSS AI
+function updateBossFish(f, dt){
+  const fp=fortPos(); const dx=fp.x-f.x,dy=fp.y-f.y,d=Math.hypot(dx,dy)||1;
+  const b=f.bossDef;
+  if(f.bossKey==="megashark"){
+    // 直线冲撞，血量<50% 狂暴
+    const rage = f.hp < f.hpMax*0.5 ? 1.5 : 1;
+    f.angle=Math.atan2(dy,dx);
+    const cs=b.speed*rage; f.vx=Math.cos(f.angle)*cs; f.vy=Math.sin(f.angle)*cs;
+    f.x+=f.vx*dt; f.y+=f.vy*dt; f.lockMove=true;
+    if(Math.random()<0.7)state.particles.push({x:f.x,y:f.y,vx:rand(-15,15),vy:rand(-15,15),life:.4,max:.4,color:"#7a8a9a"});
+    // 狂暴时召唤红鱼
+    if(rage>1){ f.ability-=dt; if(f.ability<=0){ f.ability=3; const t=CONFIG.fishTypes[2]; const hp=t.hp*fishHpScale(state.cannonLv)*levelHpMul(state.level); const atk=t.atk*fishAtkScale(state.cannonLv); for(let i=0;i<2;i++){ const nf=makeFishCommon(t,hp,atk); nf.type=t; nf.speed=t.speed; nf.x=f.x+rand(-30,30); nf.y=f.y+rand(-30,30); nf.angle=Math.atan2(fp.y-nf.y,fp.x-nf.x); nf.vx=Math.cos(nf.angle)*nf.speed; nf.vy=Math.sin(nf.angle)*nf.speed; state.fishes.push(nf);} } }
+    if(d<CONFIG.fortR+f.type.r){ f.atkCd-=dt; if(f.atkCd<=0){ f.atkCd=1.0; damageFort(f.atk*rage); state.shake=Math.min(16,state.shake+8); state.fortHit=0.3; sfx.boom(); const back=f.angle+Math.PI; f.x+=Math.cos(back)*60; f.y+=Math.sin(back)*60; } }
+  }
+  else if(f.bossKey==="whale"){
+    // 极慢，碾压路径上小鱼 + 撞炮台超高伤害
+    f.lockMove=false; // 用标准移动但速度已被设小
+    // 碾压友军
+    for(const o of state.fishes){ if(o!==f&&!o.isBoss&&o.hp>0&&dist2(o.x,o.y,f.x,f.y)<f.type.r*f.type.r){ damageFish(o, 30*dt, true); } }
+    // 偶尔喷水柱粒子
+    if(Math.random()<0.15)state.particles.push({x:f.x+rand(-30,30),y:f.y,vx:0,vy:-rand(20,60),life:.6,max:.6,color:"#9fd8ff"});
+    if(d<CONFIG.fortR+f.type.r){ f.atkCd-=dt; if(f.atkCd<=0){ f.atkCd=1.5; damageFort(f.atk); state.shake=Math.min(18,state.shake+10); state.fortHit=0.35; sfx.boom(); } }
+  }
+  else if(f.bossKey==="serpent"){
+    // 蜿蜒移动 + 缠绕炮台
+    f.lockMove=false;
+    const want=Math.atan2(dy,dx) + Math.sin(state.time*2)*0.6; // 蛇形
+    f.angle=want;
+    f.vx=Math.cos(want)*b.speed; f.vy=Math.sin(want)*b.speed;
+    f.x+=f.vx*dt; f.y+=f.vy*dt; f.lockMove=true;
+    // 节点位置（用于绘制与缠绕判定）
+    if(!f.segments){ f.segments=[]; for(let i=0;i<6;i++)f.segments.push({x:f.x,y:f.y}); }
+    // 链式跟随
+    let px=f.x,py=f.y;
+    for(const seg of f.segments){ seg.x+=(px-seg.x)*0.3; seg.y+=(py-seg.y)*0.3; px=seg.x; py=seg.y; }
+    // 缠绕炮台：任一节点接近则持续掉血+减速玩家（这里给堡垒减速效果=持续掉血）
+    const fp2=fortPos();
+    for(const seg of f.segments){ if(dist2(seg.x,seg.y,fp2.x,fp2.y)<(CONFIG.fortR+20)*(CONFIG.fortR+20)){ damageFort(8*dt); break; } }
+    if(Math.random()<0.4)state.particles.push({x:f.x,y:f.y,vx:rand(-10,10),vy:rand(-10,10),life:.4,max:.4,color:"#6be06b"});
+  }
+  else if(f.bossKey==="leviathan"){
+    // 终极：弹幕 + 召唤 + 3 阶段
+    const ratio=f.hp/f.hpMax;
+    f.stage = ratio<0.33?3 : ratio<0.66?2 : 1;
+    f.lockMove=false;
+    // 弹幕
+    f.projCd-=dt;
+    if(f.projCd<=0){
+      f.projCd = f.stage===3?1.0 : f.stage===2?1.6 : 2.2;
+      const baseA=Math.atan2(dy,dx);
+      const n = f.stage===3?5 : f.stage===2?3 : 1;
+      for(let i=0;i<n;i++){ const a=baseA + (i-(n-1)/2)*0.25; state.bossShots.push({x:f.x,y:f.y,vx:Math.cos(a)*180,vy:Math.sin(a)*180,r:8,life:3,dmg:f.atk*0.5}); }
+      sfx.zap();
+    }
+    // 召唤
+    f.ability-=dt;
+    if(f.ability<=0){ f.ability=4; const t=CONFIG.fishTypes[1]; const hp=t.hp*fishHpScale(state.cannonLv)*levelHpMul(state.level); const atk=t.atk*fishAtkScale(state.cannonLv); for(let i=0;i<3;i++){ const nf=makeFishCommon(t,hp,atk); nf.type=t; nf.speed=t.speed; nf.x=f.x+rand(-40,40); nf.y=f.y+rand(-40,40); nf.angle=Math.atan2(fp.y-nf.y,fp.x-nf.x); nf.vx=Math.cos(nf.angle)*nf.speed; nf.vy=Math.sin(nf.angle)*nf.speed; state.fishes.push(nf);} sfx.spawn(); }
+    // 接触
+    if(d<CONFIG.fortR+f.type.r){ f.atkCd-=dt; if(f.atkCd<=0){ f.atkCd=1.2; damageFort(f.atk); state.shake=Math.min(14,state.shake+7); state.fortHit=0.3; sfx.boom(); } }
+  }
+}
+function explodeSplitter(f){
+  const R=70;
+  for(const o of state.fishes){ if(o!==f&&!o.dead&&o.hp>0&&dist2(o.x,o.y,f.x,f.y)<R*R){ damageFish(o, 4+state.cannonLv, true); } }
+  for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,sp=rand(50,180);state.particles.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.4,.7),max:.7,color:"#ff9e2a"});}
+  sfx.boom(); state.shake=Math.min(8,state.shake+2.5);
+  const fp=fortPos();
+  if(dist2(fp.x,fp.y,f.x,f.y)<(CONFIG.fortR+R)*(CONFIG.fortR+R)){ damageFort(f.atk*1.5); }
+  if(!f._splitted){ f._splitted=true; const t=CONFIG.fishTypes[0]; for(let i=0;i<3;i++){ const hp=t.hp*fishHpScale(state.cannonLv)*levelHpMul(state.level), atk=t.atk*fishAtkScale(state.cannonLv); const nf=makeFishCommon(t,hp,atk); nf.type=t; nf.speed=t.speed; const a=Math.random()*Math.PI*2; nf.x=f.x+Math.cos(a)*10; nf.y=f.y+Math.sin(a)*10; nf.angle=Math.atan2(fp.y-nf.y,fp.x-nf.x); nf.vx=Math.cos(nf.angle)*nf.speed; nf.vy=Math.sin(nf.angle)*nf.speed; state.fishes.push(nf);} }
+}
+
+/* ---------- 7. 鱼绘制（含 BOSS 独立绘制） ---------- */
+function drawFish(f){
+  if(f.isBoss){ drawBoss(f); return; }
+  const t=f.type, r=t.r;   // 注意：半径取自 type.r（鱼对象本身没有 r 字段）
+  ctx.save(); ctx.translate(f.x,f.y);
+  const faceLeft=Math.cos(f.angle)<0;
+  ctx.rotate(f.angle+(faceLeft?Math.PI:0));
+  ctx.scale(faceLeft?-1:1, 1);
+  const wag=Math.sin(f.tail)*0.4;
+  ctx.save(); ctx.translate(-r*.9,0); ctx.rotate(wag); ctx.fillStyle=t.fin;
+  ctx.beginPath(); ctx.moveTo(0,0);ctx.lineTo(-r*.9,-r*.7);ctx.lineTo(-r*.55,0);ctx.lineTo(-r*.9,r*.7);ctx.closePath();ctx.fill();
+  ctx.restore();
+  const grd=ctx.createLinearGradient(0,-r*.7,0,r*.7);
+  if(f.hitFlash>0){grd.addColorStop(0,"#fff");grd.addColorStop(1,lighten(t.body,.6));}
+  else{grd.addColorStop(0,lighten(t.body,.25));grd.addColorStop(1,t.body);}
+  if(f.slow) grd.addColorStop(1,"#9fd8ff");
+  ctx.fillStyle=grd;
+  ctx.beginPath(); ctx.ellipse(0,0,r,r*.66,0,0,Math.PI*2); ctx.fill();
+  if(f.special){ const pulse=0.5+0.5*Math.sin(state.time*5); ctx.strokeStyle=t.body; ctx.globalAlpha=0.4+0.3*pulse; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,0,r*1.2,r*0.8,0,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; }
+  ctx.fillStyle=t.fin;
+  ctx.beginPath(); ctx.moveTo(-r*.2,-r*.55);ctx.quadraticCurveTo(0,-r*1.15,r*.35,-r*.5);ctx.closePath();ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.25)";
+  ctx.beginPath(); ctx.ellipse(-r*.1,r*.4,r*.32,r*.12,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(r*.45,-r*.12,r*.18,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#04121f"; ctx.beginPath(); ctx.arc(r*.5,-r*.12,r*.09,0,Math.PI*2);ctx.fill();
+  if(f.shield){ ctx.strokeStyle="rgba(75,224,166,.6)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r*1.15,0,Math.PI*2);ctx.stroke(); }
+  if(f.poison){ ctx.fillStyle="rgba(123,227,107,.7)"; for(let i=0;i<3;i++){const a=f.tail+i*2; ctx.beginPath(); ctx.arc(Math.sin(a)*r*.5, -r*.5-Math.cos(a)*r*.3, 2,0,Math.PI*2); ctx.fill();} }
+  ctx.restore();
+  if(f.hp<f.hpMax){ drawHpBar(f.x,f.y-r-10,r*1.8, f.special?"#ffd34e":"#ff5a5a", f.hp/f.hpMax); }
+}
+function drawBoss(f){
+  const t=f.type, r=t.r, b=f.bossDef;
+  ctx.save(); ctx.translate(f.x,f.y);
+  const faceLeft=Math.cos(f.angle)<0;
+  ctx.rotate(f.angle+(faceLeft?Math.PI:0));
+  ctx.scale(faceLeft?-1:1, 1);
+  const hit=f.hitFlash>0;
+  const body = hit?"#fff":lighten(b.color,.15);
+  const fin = b.fin;
+
+  if(f.bossKey==="megashark"){
+    // 鲨鱼：流线三角 + 背鳍 + 利齿
+    ctx.fillStyle=body;
+    ctx.beginPath(); ctx.moveTo(r,0); ctx.quadraticCurveTo(r*0.3,-r*0.7,-r*0.6,-r*0.4); ctx.lineTo(-r,0); ctx.lineTo(-r*0.6,r*0.4); ctx.quadraticCurveTo(r*0.3,r*0.7,r,0); ctx.closePath(); ctx.fill();
+    // 背鳍
+    ctx.fillStyle=fin; ctx.beginPath(); ctx.moveTo(0,-r*0.4); ctx.lineTo(-r*0.2,-r*1.1); ctx.lineTo(-r*0.4,-r*0.4); ctx.closePath(); ctx.fill();
+    // 尾鳍
+    const wag=Math.sin(f.tail)*0.4; ctx.save(); ctx.translate(-r,0); ctx.rotate(wag); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-r*0.5,-r*0.7); ctx.lineTo(-r*0.3,0); ctx.lineTo(-r*0.5,r*0.7); ctx.closePath(); ctx.fill(); ctx.restore();
+    // 利齿
+    ctx.fillStyle="#fff"; for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(r-i*r*0.12,-r*0.05); ctx.lineTo(r-i*r*0.12-r*0.06,r*0.18); ctx.lineTo(r-i*r*0.12+r*0.02,r*0.05); ctx.closePath(); ctx.fill(); }
+    // 眼
+    ctx.fillStyle="#ff3a3a"; ctx.beginPath(); ctx.arc(r*0.55,-r*0.2,r*0.1,0,Math.PI*2); ctx.fill();
+    if(f.hp<f.hpMax*0.5){ ctx.strokeStyle="rgba(255,58,58,.5)"; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,0,r*1.1,r*0.7,0,0,Math.PI*2); ctx.stroke(); } // 狂暴红光
+  }
+  else if(f.bossKey==="whale"){
+    // 蓝鲸：庞大椭圆 + 腹纹 + 尾鳍
+    const grd=ctx.createLinearGradient(0,-r*0.7,0,r*0.7); grd.addColorStop(0,lighten(b.color,.2)); grd.addColorStop(1,b.color);
+    ctx.fillStyle=hit?"#fff":grd;
+    ctx.beginPath(); ctx.ellipse(0,0,r,r*0.6,0,0,Math.PI*2); ctx.fill();
+    // 腹纹
+    ctx.strokeStyle="rgba(255,255,255,.2)"; ctx.lineWidth=1.5;
+    for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.moveTo(-r*0.6,i*r*0.18); ctx.quadraticCurveTo(0,i*r*0.22,r*0.6,i*r*0.18); ctx.stroke(); }
+    // 尾鳍
+    const wag=Math.sin(f.tail)*0.3; ctx.save(); ctx.translate(-r,0); ctx.rotate(wag); ctx.fillStyle=fin; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-r*0.4,-r*0.6); ctx.lineTo(-r*0.2,-r*0.1); ctx.lineTo(-r*0.2,r*0.1); ctx.lineTo(-r*0.4,r*0.6); ctx.closePath(); ctx.fill(); ctx.restore();
+    // 眼
+    ctx.fillStyle="#04121f"; ctx.beginPath(); ctx.arc(r*0.5,-r*0.1,r*0.06,0,Math.PI*2); ctx.fill();
+    // 喷水口
+    ctx.fillStyle="rgba(159,216,255,.5)"; ctx.beginPath(); ctx.arc(r*0.2,-r*0.5,r*0.1,0,Math.PI*2); ctx.fill();
+  }
+  else if(f.bossKey==="serpent"){
+    // 巨蟒：先画身体节点（在世界坐标）
+    ctx.restore(); // 退出当前 transform，节点用世界坐标画
+    if(f.segments){
+      // 身体（从头到尾画粗→细的节）
+      for(let i=f.segments.length-1;i>=0;i--){
+        const seg=f.segments[i], sr=r*(1-i*0.1);
+        ctx.fillStyle = i%2? b.color : lighten(b.color,.1);
+        if(hit)ctx.fillStyle="#fff";
+        ctx.beginPath(); ctx.arc(seg.x,seg.y,sr,0,Math.PI*2); ctx.fill();
+      }
+    }
+    // 头部
+    ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.angle); ctx.scale(faceLeft?-1:1,1);
+    ctx.fillStyle=hit?"#fff":b.color;
+    ctx.beginPath(); ctx.ellipse(0,0,r,r*0.7,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#ff3a3a"; ctx.beginPath(); ctx.arc(r*0.4,-r*0.15,r*0.08,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#fff"; for(let i=0;i<2;i++){ ctx.beginPath(); ctx.moveTo(r*0.6-i*r*0.1,-r*0.2); ctx.lineTo(r*0.7-i*r*0.1,r*0.0); ctx.lineTo(r*0.5-i*r*0.1,r*0.0); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    drawHpBar(f.x,f.y-r-14,r*2,"#6be06b",f.hp/f.hpMax); return;
+  }
+  else if(f.bossKey==="leviathan"){
+    // 史前海兽：大圆身 + 多触手 + 核心
+    const grd=ctx.createRadialGradient(0,0,r*0.2,0,0,r); grd.addColorStop(0,lighten(b.color,.3)); grd.addColorStop(1,b.color);
+    ctx.fillStyle=hit?"#fff":grd;
+    ctx.beginPath(); ctx.ellipse(0,0,r,r*0.8,0,0,Math.PI*2); ctx.fill();
+    // 触手（6 条，摆动）
+    ctx.strokeStyle=fin; ctx.lineWidth=r*0.18; ctx.lineCap="round";
+    for(let i=0;i<6;i++){ const a=i*Math.PI/3 + (faceLeft?Math.PI:0); const wave=Math.sin(state.time*3+i)*0.4; ctx.beginPath(); ctx.moveTo(Math.cos(a)*r*0.7,Math.sin(a)*r*0.7); const ex=Math.cos(a+wave)*r*1.5, ey=Math.sin(a+wave)*r*1.5; ctx.quadraticCurveTo(Math.cos(a)*r*1.1,Math.sin(a)*r*1.1,ex,ey); ctx.stroke(); }
+    // 核心（阶段色）
+    const stageColor=["#8fe0ff","#ffd34e","#ff3a3a"][f.stage-1];
+    ctx.fillStyle=stageColor; const pulse=0.7+0.3*Math.sin(state.time*4); ctx.globalAlpha=pulse; ctx.beginPath(); ctx.arc(0,0,r*0.35,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(0,0,r*0.15,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+  // BOSS 血条（粗大）
+  drawHpBar(f.x,f.y-r-16,r*2.2, ["#ff3a3a","#ff7a59","#ffd34e","#6be06b"][f.stage?(f.stage-1):0] || "#ff5a5a", f.hp/f.hpMax, true);
+}
+function drawHpBar(x,y,w,color,ratio,big){
+  const bh=big?6:4;
+  ctx.fillStyle="rgba(0,0,0,.55)"; ctx.fillRect(x-w/2-1,y-1,w+2,bh+2);
+  ctx.fillStyle=color; ctx.fillRect(x-w/2,y,w*clamp(ratio,0,1),bh);
+}
+
+/* ---------- 8. 开火 + 子弹 ---------- */
+function fire(){
+  if(state.mode!=="playing"||state.fireCd>0)return;
+  state.fireCd = cannonBase().fireCd; ensureAudio();
+  const fp=fortPos(), muzzle=30, c=cannonBase();
+  const n = c.barrels + wpnLv("shot");
+  const spread = c.tier>=3?0.6:(c.tier>=2?0.34:(n>1?0.2:0));
+  for(let i=0;i<n;i++){
+    const a = n===1?state.aim:(state.aim-spread/2+spread*(i/(n-1)));
+    state.bullets.push({
+      x:fp.x+Math.cos(a)*muzzle, y:fp.y+Math.sin(a)*muzzle-6,
+      vx:Math.cos(a)*CONFIG.bulletSpeed, vy:Math.sin(a)*CONFIG.bulletSpeed,
+      dmg:c.dmg, trail:[], rocket:wpnLv("rocket"),
+      // 散弹进化(深渊贯穿者) 或 穿透被动 → 子弹可穿透
+      pierce: wpnEvolved("shot") ? 999 : passiveLv("pierce"),
+      pierced: new Set(),
+    });
+  }
+  sfx.shoot();
+}
+function explodeNet(x,y,dmg,fromRocket){
+  state.nets.push({ x,y, r:cannonBase().netR, life:CONFIG.netAnim, max:CONFIG.netAnim, color:fromRocket?"#ff9a3a":"#8fe0ff" });
+  for(const f of state.fishes){ if(dist2(f.x,f.y,x,y)<cannonBase().netR*cannonBase().netR){ damageFish(f,dmg); if(!fromRocket)applyStatusEffects(f,dmg); } }
+  for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,sp=rand(60,180);state.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.3,.6),max:.6,color:fromRocket?"#ff9a3a":"rgba(143,224,255,1)"});}
+}
+function applyStatusEffects(f, baseDmg){
+  // 电击：链传。进化「雷霆风暴」额外劈 3 条 + 范围翻倍；导电被动 +链数
+  const zapLv=wpnLv("zap");
+  if(zapLv>0){
+    const zapEvo = wpnEvolved("zap");
+    const maxChain = Math.min(zapLv + passiveLv("chain") + (zapEvo?3:0), 12);
+    const range = (zapEvo? 480 : 240);
+    let from=f, dmg=baseDmg*0.55, remaining=state.fishes.filter(o=>o!==from&&o.hp>0&&!o.dead), visited=new Set([f]);
+    for(let k=0;k<maxChain&&remaining.length;k++){
+      let best=null,bd=1e9;
+      for(const o of remaining){ if(visited.has(o))continue; const dd=dist2(from.x,from.y,o.x,o.y); if(dd<bd){bd=dd;best=o;} }
+      if(!best||bd>range*range)break;
+      state.beams.push({x1:from.x,y1:from.y,x2:best.x,y2:best.y,life:.18,max:.18,color:zapEvo?"#c8a8ff":"#8fe0ff"});
+      damageFish(best,dmg); visited.add(best); from=best; dmg*=0.6;
+      remaining=remaining.filter(o=>!visited.has(o));
+    }
+    sfx.zap();
+  }
+  // 毒：持续掉血。进化「剧毒瘟疫」可传染；腐蚀被动 +DPS
+  const pLv=wpnLv("poison");
+  if(pLv>0){
+    const pEvo = wpnEvolved("poison");
+    const dpsMul = 1 + passiveLv("corrosion")*0.1;
+    f.poison={ dps: cannonBase().dmg*(0.3+0.08*pLv)*dpsMul, rem: 1.5+0.1*pLv };
+    // 进化：传染给附近 1 条鱼
+    if(pEvo){
+      let best=null,bd=1e9;
+      for(const o of state.fishes){ if(o===f||o.dead||o.hp<=0||o.poison)continue; const dd=dist2(o.x,o.y,f.x,f.y); if(dd<bd && dd<160*160){bd=dd;best=o;} }
+      if(best) best.poison={ dps:f.poison.dps*0.7, rem:f.poison.rem*0.7 };
+    }
+  }
+  // 冰冻：减速。进化「绝对零度」时长×2 + 易伤；极寒被动 +时长
+  const fLv=wpnLv("frost");
+  if(fLv>0){
+    const fEvo = wpnEvolved("frost");
+    const t = (1.0+0.15*fLv+passiveLv("chill")*0.1) * (fEvo?2:1);
+    f.slow={ rem:t, vulnerable: fEvo };
+  }
+}
+function damageFish(f,dmg,silent){
+  if(!f||f.hp<=0)return;
+  // 冰冻进化易伤：冻结(绝对零度)的鱼受伤 +50%
+  if(f.slow && f.slow.vulnerable) dmg *= 1.5;
+  if(f.shield&&f.shield.amount>0){ const ab=Math.min(f.shield.amount,dmg); f.shield.amount-=ab; dmg-=ab; if(f.shield.amount<=0)f.shield=null; if(dmg<=0){if(!silent)f.hitFlash=0.08;return;} }
+  f.hp-=dmg; if(!silent)f.hitFlash=0.12;
+  if(!silent){ state.floats.push({x:f.x+rand(-6,6),y:f.y-f.type.r-6,vy:-30,life:.7,max:.7,text:Math.ceil(dmg),color:"#fff"}); sfx.hit(); }
+  if(f.hp<=0)killFish(f);
+}
+function killFish(f){
+  if(f.dead)return; f.dead=true;
+  state.kill+=1;
+  // 连击系统：每次击杀 +1 并刷新衰减计时
+  state.combo++; state.comboTimer = 4;
+  const mult = comboMult(state.combo);
+  const value = Math.round(f.value * mult);
+  state.score += value;
+  state.floats.push({x:f.x,y:f.y,vy:-40,life:1,max:1,text:"+"+value,color:"#ffd34e"});
+  // 高 combo 飘字提示
+  if(state.combo>=3 && state.combo%3===0){
+    state.floats.push({x:f.x,y:f.y-26,vy:-26,life:1.1,max:1.1,text:"COMBO x"+state.combo+" ("+mult.toFixed(1)+"x)",color:"#ff9e2a",big:true});
+  }
+  for(let i=0;i<(f.isBoss?30:12);i++){const a=Math.random()*Math.PI*2,sp=rand(40,f.isBoss?200:140);state.particles.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-20,life:rand(.4,f.isBoss?1:.8),max:f.isBoss?1:.8,color:f.type.body});}
+  // 打击感：BOSS/特殊鱼 触发命中停顿 + 闪白
+  if(f.isBoss){
+    sfx.boom(); state.shake=Math.min(18,state.shake+10);
+    state.hitStop = 0.10; state.flash = 0.7; state.flashColor = "#ffffff";
+  } else if(f.type.special){
+    sfx.kill(); state.shake=Math.min(8,state.shake+2);
+    state.hitStop = 0.04;
+  } else {
+    sfx.kill();
+  }
+  // 经验（连击倍率加成）
+  const expBase = f.isBoss ? 60 : (f.type.special ? (15+state.cannonLv) : (f.type.exp||3));
+  const expGain = Math.round(expBase * mult);
+  state.exp += expGain;
+  state.floats.push({x:f.x+rand(-10,10),y:f.y-18,vy:-32,life:.9,max:.9,text:"+"+expGain+"EXP",color:"#4be0a6"});
+  // 金币掉落（连击倍率加成）
+  let coinAmt;
+  if(f.isBoss){ coinAmt=Math.ceil(f.bossDef.coin*mult); for(let i=0;i<6;i++)spawnDrop("coin",f.x+rand(-30,30),f.y+rand(-30,30),Math.ceil(coinAmt/6)); }
+  else if(f.type.special){ coinAmt=Math.ceil((8+state.cannonLv)*mult); spawnDrop("coin",f.x,f.y,coinAmt); spawnDrop("coin",f.x+rand(-8,8),f.y+rand(-8,8),coinAmt); }
+  else { coinAmt=Math.ceil((f.type.coin||1)*mult); spawnDrop("coin",f.x,f.y,coinAmt); }
+  if(f.special==="splitter") explodeSplitter(f);
+  tryCannonUpgradeByExp();
+}
+function tryCannonUpgradeByExp(){
+  if(state.cannonLv>=CONFIG.cannonMaxLv-1){
+    return;
+  }
+  let need=cannonExpNeed(state.cannonLv);
+  let pendingShop=false;   // 形态质变时跳过商店（过场期间），普通升级才弹商店
+  while(state.exp>=need && state.cannonLv<CONFIG.cannonMaxLv-1){
+    state.exp-=need;
+    const oldLv=state.cannonLv, oldTier=cannonBase().tier;
+    state.cannonLv+=1;
+    state.fortHpMax=fortMaxForLv(state.cannonLv); state.fortHp=state.fortHpMax;
+    const newTier=cannonBase().tier;
+    if(newTier>oldTier){
+      // 形态质变 = 进入新关卡：回血 + 过场，这一级不弹商店（避免与过场 mode 冲突）
+      state.fortHp=Math.min(state.fortHpMax, state.fortHp + state.fortHpMax*0.3);
+      state.floats.push({x:fortPos().x,y:fortPos().y-80,vy:-26,life:1.8,max:1.8,text:"形态进化："+cannonBase().form+"炮台",color:"#ffd34e",big:true});
+      sfx.tier();
+      for(let i=0;i<30;i++){const a=Math.random()*Math.PI*2,sp=rand(60,220);state.particles.push({x:fortPos().x,y:fortPos().y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.5,1),max:1,color:"#8fe0ff"});}
+      showLevelTransition();
+      pendingShop=false;
+    } else {
+      state.floats.push({x:fortPos().x,y:fortPos().y-60,vy:-30,life:1.4,max:1.4,text:"炮台 LV"+(state.cannonLv+1),color:"#8fe0ff",big:true});
+      sfx.up();
+      pendingShop=true;   // 普通升级：循环结束后弹一次商店
+    }
+    need=cannonExpNeed(state.cannonLv);
+  }
+  if(pendingShop) openSkillShop();
+}
+function updateBullet(b, dt){
+  b.trail.push({x:b.x,y:b.y}); if(b.trail.length>8)b.trail.shift();
+  b.x+=b.vx*dt; b.y+=b.vy*dt;
+  if(b.x<-40||b.x>W+40||b.y<-40||b.y>H+40){ b.dead=true; return; }
+  for(const f of state.fishes){
+    if(f.dead||f.hp<=0)continue;
+    if(b.pierced && b.pierced.has(f)) continue;   // 穿透子弹：同一条只命中一次
+    if(dist2(f.x,f.y,b.x,b.y)<(f.type.r+6)*(f.type.r+6)){
+      if(b.rocket>0){
+        // 火箭：进化「末日核弹」范围×2 + 连环；爆破被动 +范围
+        const rEvo = wpnEvolved("rocket");
+        const blastMul = 1 + passiveLv("blast")*0.1;
+        const R = cannonBase().netR*(0.8+0.25*b.rocket) * (rEvo?2:1) * blastMul;
+        const D = b.dmg*(0.7+0.25*b.rocket);
+        state.nets.push({x:b.x,y:b.y,r:R,life:CONFIG.netAnim,max:CONFIG.netAnim,color:"#ff9a3a"});
+        for(const ff of state.fishes){ if(!ff.dead&&ff.hp>0&&dist2(ff.x,ff.y,b.x,b.y)<R*R){ damageFish(ff,D); applyStatusEffects(ff,D);} }
+        for(let i=0;i<20;i++){const a=Math.random()*Math.PI*2,sp=rand(80,240);state.particles.push({x:b.x,y:b.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.4,.8),max:.8,color:choice(["#ff9a3a","#ffd34e","#ff5a5a"])});}
+        sfx.boom(); state.shake=Math.min(10,state.shake+3);
+      } else {
+        explodeNet(b.x,b.y,b.dmg,false);
+      }
+      // 穿透：记录命中，扣减穿透次数；次数耗尽才消失
+      if(b.pierce && b.pierce>0){
+        b.pierced.add(f);
+        b.pierce--;
+        if(b.pierce<=0) b.dead=true;
+      } else {
+        b.dead=true;
+      }
+      if(b.dead) return;
+    }
+  }
+}
+
+/* ---------- 9. 堡垒 ---------- */
+function damageFort(amount){
+  if(state.mode!=="playing")return;
+  state.fortHp=Math.max(0,state.fortHp-amount); state.fortHit=0.18;
+  // 连击中断（塔防风险闭环：被咬清零）
+  if(state.combo>0){ state.combo=0; state.comboTimer=0; }
+  // 被咬反馈：闪红 + 震屏偏置（模拟向上顶）
+  state.flash = Math.max(state.flash, 0.35); state.flashColor = "#ff3a3a";
+  state.shake = Math.min(state.shake+2, 14);
+  if(state.fortHp<=0)gameOver();
+}
+
+/* ---------- 10. 掉落物 + 自动拾取 ---------- */
+function spawnDrop(kind,x,y,amount,weapon){ state.drops.push({ kind,x,y,vx:rand(-30,30),vy:-rand(20,50),amount,weapon,life:16,grabbed:false }); }
+function updateDrops(dt){
+  const fp=fortPos();
+  for(const m of state.drops){
+    m.life-=dt;
+    const d=Math.hypot(fp.x-m.x,fp.y-m.y);
+    if(d<CONFIG.magnetR){ const a=Math.atan2(fp.y-m.y,fp.x-m.x); const t=1-d/CONFIG.magnetR; const targetSpd=220+520*t; const tvx=Math.cos(a)*targetSpd,tvy=Math.sin(a)*targetSpd; m.vx+=(tvx-m.vx)*Math.min(1,8*dt); m.vy+=(tvy-m.vy)*Math.min(1,8*dt); if(Math.random()<0.25)state.magnetBeams.push({x1:m.x,y1:m.y,x2:fp.x,y2:fp.y,life:.18,max:.18,color:"#ffd34e"}); }
+    else { m.vy*=(1-2.5*dt); m.vx*=(1-2.5*dt); if(m.x<20)m.vx+=60*dt; if(m.x>W-20)m.vx-=60*dt; if(m.y<20)m.vy+=60*dt; }
+    m.x+=m.vx*dt; m.y+=m.vy*dt;
+    if(d<CONFIG.fortR+8){ m.grabbed=true; collectDrop(m); }
+  }
+  state.drops=state.drops.filter(m=>!m.grabbed&&m.life>0);
+}
+function collectDrop(m){
+  if(m.kind==="coin"){ state.coin+=m.amount; state.floats.push({x:m.x,y:m.y,vy:-36,life:.8,max:.8,text:"+"+m.amount,color:"#ffd34e"}); sfx.coin(); }
+}
+
+
+/* ---------- 11. 技能商店（显示全部武器，金币购买） ---------- */
+const skillShop=document.getElementById("skill-shop");
+const skillCards=document.getElementById("skill-cards");
+const shopCoinEl=document.getElementById("ui-coin");
+function weaponPrice(def, curLevel){ return def.base + curLevel*def.costPerLv; }
+// 构建商店卡片（显示全部 5 种武器）。persistent=true 表示满级后常驻面板（不暂停、可重复买）
+function renderShopCards(persistent){
+  document.getElementById("shop-coin").textContent=state.coin;
+  skillCards.innerHTML="";
+  // 武器行
+  for(const def of CONFIG.weaponDefs){
+    const lv=wpnLv(def.key);
+    const maxed = lv>=def.max;
+    const evo = wpnEvolved(def.key);
+    const price=weaponPrice(def,lv);
+    const can=!maxed && !evo && state.coin>=price;
+    const card=document.createElement("div");
+    card.className="skill-card"+(can?"":" disabled");
+    card.style.borderColor = evo ? evoDef(def.key).color : def.color;
+    const lvText = evo ? `✨ ${evoDef(def.key).name}` : (maxed ? `LV<b>${lv}</b> 满` : `LV<b>${lv}</b> → <b>${lv+1}</b>`);
+    const priceText = evo ? "已进化" : (maxed ? "已满级" : "💰 "+price);
+    const descText = evo ? evoDef(def.key).desc : def.desc;
+    card.innerHTML=
+      `<div class="sc-icon"><canvas width="46" height="46"></canvas></div>
+       <div class="sc-name" style="color:${evo?evoDef(def.key).color:def.color}">${def.name}</div>
+       <div class="sc-lv">${lvText}</div>
+       <div class="sc-desc">${descText}</div>
+       <div class="sc-price">${priceText}</div>`;
+    const cv=card.querySelector("canvas"), c=cv.getContext("2d");
+    c.translate(23,23); c.strokeStyle=def.color; c.fillStyle=def.color; c.lineWidth=2.4;
+    drawWeaponGlyphOn(c, def.key);
+    if(can) card.addEventListener("click",()=>buySkill(def,price,persistent));
+    skillCards.appendChild(card);
+  }
+  // 被动行（标题分隔）
+  const sep=document.createElement("div"); sep.style.cssText="flex-basis:100%;text-align:center;font-size:10px;color:#9fd6f0;letter-spacing:.2em;margin:2px 0"; sep.textContent="—— 被动词条（驱动武器进化）——";
+  skillCards.appendChild(sep);
+  for(const def of CONFIG.passiveDefs){
+    const lv=passiveLv(def.key);
+    const maxed = lv>=def.max;
+    const price=def.base + lv*def.costPerLv;
+    const can=!maxed && state.coin>=price;
+    const card=document.createElement("div");
+    card.className="skill-card"+(can?"":" disabled");
+    card.style.borderColor=def.color;
+    const lvText = maxed ? `LV<b>${lv}</b> 满` : `LV<b>${lv}</b> → <b>${lv+1}</b>`;
+    const priceText = maxed ? "已满级" : "💰 "+price;
+    card.innerHTML=
+      `<div class="sc-icon"><canvas width="46" height="46"></canvas></div>
+       <div class="sc-name" style="color:${def.color}">${def.name}</div>
+       <div class="sc-lv">${lvText}</div>
+       <div class="sc-desc">${def.desc} → 进化${wpnDef(def.evo).name}</div>
+       <div class="sc-price">${priceText}</div>`;
+    const cv=card.querySelector("canvas"), c=cv.getContext("2d");
+    c.translate(23,23); c.strokeStyle=def.color; c.fillStyle=def.color; c.lineWidth=2.4;
+    drawPassiveGlyphOn(c, def.key);
+    if(can) card.addEventListener("click",()=>buyPassive(def,price,persistent));
+    skillCards.appendChild(card);
+  }
+}
+// 被动图标
+function drawPassiveGlyphOn(c, key){
+  if(key==="pierce"){ c.beginPath(); c.moveTo(-7,0); c.lineTo(7,0); c.moveTo(2,-5); c.lineTo(7,0); c.lineTo(2,5); c.stroke(); }
+  else if(key==="chain"){ c.beginPath(); c.moveTo(-7,-5); c.lineTo(0,0); c.lineTo(-4,1); c.lineTo(4,6); c.moveTo(-7,5); c.lineTo(0,0); c.stroke(); }
+  else if(key==="corrosion"){ c.beginPath(); for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2; c.moveTo(Math.cos(a)*7,Math.sin(a)*7);} for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2; c.lineTo(Math.cos(a)*7,Math.sin(a)*7);} c.stroke(); }
+  else if(key==="chill"){ c.beginPath(); c.moveTo(-6,-6); c.lineTo(6,6); c.moveTo(6,-6); c.lineTo(-6,6); c.moveTo(0,-7); c.lineTo(0,7); c.moveTo(-7,0); c.lineTo(7,0); c.stroke(); }
+  else { c.beginPath(); c.arc(0,0,7,0,Math.PI*2); c.stroke(); c.beginPath(); c.arc(0,0,3,0,Math.PI*2); c.fill(); }
+}
+// 升级时弹出的商店（暂停游戏）
+function openSkillShop(){
+  state.mode="shop";
+  renderShopCards(false);
+  const skipBtn=document.getElementById("shop-skip");
+  skipBtn.style.display="inline-block";
+  skipBtn.textContent="跳过（不购买）";   // 升级弹窗还原为“跳过”
+  skillShop.classList.add("show");
+}
+function buySkill(def, price, persistent){
+  if(state.coin<price)return;
+  state.coin-=price;
+  const w=state.weapons.find(w=>w.key===def.key);
+  w.level++;
+  state.floats.push({x:fortPos().x,y:fortPos().y-60,vy:-30,life:1.4,max:1.4,text:def.name+" LV"+w.level,color:def.color,big:true});
+  sfx.buy();
+  checkEvolution();
+  if(persistent){ renderShopCards(true); }
+  else { closeSkillShop(); }
+}
+function buyPassive(def, price, persistent){
+  if(state.coin<price)return;
+  state.coin-=price;
+  const p=state.passives.find(p=>p.key===def.key);
+  p.level++;
+  state.floats.push({x:fortPos().x,y:fortPos().y-60,vy:-30,life:1.4,max:1.4,text:def.name+" LV"+p.level,color:def.color,big:true});
+  sfx.buy();
+  checkEvolution();
+  if(persistent){ renderShopCards(true); }
+  else { closeSkillShop(); }
+}
+// 武器进化检测：武器满级 + 对应被动满级 → 进化
+function checkEvolution(){
+  for(const e of CONFIG.evolutionDefs){
+    if(wpnEvolved(e.weapon)) continue;
+    if(wpnLv(e.weapon)>=wpnDef(e.weapon).max && passiveLv(e.passive)>=passiveDef(e.passive).max){
+      state.evolutions[e.weapon] = true;
+      // 进化动画
+      state.floats.push({x:fortPos().x,y:fortPos().y-90,vy:-24,life:2.2,max:2.2,text:"✨"+e.name+" 进化！",color:e.color,big:true});
+      sfx.tier(); state.hitStop=0.12; state.flash=0.8; state.flashColor=e.color;
+      for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,sp=rand(80,260);state.particles.push({x:fortPos().x,y:fortPos().y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.6,1.2),max:1.2,color:e.color});}
+    }
+  }
+}
+function closeSkillShop(){ skillShop.classList.remove("show"); state.mode="playing"; }
+document.getElementById("shop-skip").addEventListener("click",()=>{ sfx.up(); closeSkillShop(); });
+
+/* 满 20 级后常驻商店按钮（右下角） */
+const persistentShopBtn=document.createElement("button");
+persistentShopBtn.id="persistent-shop-btn";
+persistentShopBtn.textContent="🛒";
+persistentShopBtn.style.cssText="display:none;position:fixed;bottom:62px;left:14px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:#eaf6ff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px);z-index:11;";
+document.body.appendChild(persistentShopBtn);
+persistentShopBtn.addEventListener("click",()=>{
+  if(state.mode!=="playing")return;
+  state.mode="shop";
+  renderShopCards(true);
+  // 常驻面板：显示“关闭”按钮（复用 shop-skip），文字改为关闭
+  const skipBtn=document.getElementById("shop-skip");
+  skipBtn.style.display="inline-block";
+  skipBtn.textContent="关闭商店";
+  skillShop.classList.add("show");
+});
+
+/* ---------- 12. 关卡过场（关卡由炮台等级决定：1-5=L1, 6-10=L2, 11-15=L3, 16-20=L4） ---------- */
+function showLevelTransition(){
+  state.mode="transition";
+  const lvl=curLevel();
+  document.getElementById("lv-title").textContent=lvl.name;
+  document.getElementById("lv-sub").textContent=lvl.sub;
+  document.getElementById("lv-desc").textContent=lvl.desc;
+  document.getElementById("ov-title").style.display="none";
+  document.getElementById("ov-result").style.display="none";
+  document.getElementById("ov-level").style.display="block";
+  document.getElementById("ov-how").style.display="none";
+  document.getElementById("play-btn").style.display="none";
+  document.getElementById("overlay").classList.remove("hidden");
+  clearTimeout(showLevelTransition._t);
+  showLevelTransition._t=setTimeout(()=>{ document.getElementById("overlay").classList.add("hidden"); state.mode="playing"; },2500);
+}
+
+/* ---------- 13. 绘制 ---------- */
+function drawBackground(){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0a4a7a");g.addColorStop(.45,"#073a63");g.addColorStop(1,"#04121f"); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  for(let i=0;i<3;i++){ const x=W*(.2+i*.3)+Math.sin(state.time*.3+i)*20; const grd=ctx.createLinearGradient(x,0,x+60,H); grd.addColorStop(0,"rgba(143,224,255,0.10)");grd.addColorStop(1,"rgba(143,224,255,0)"); ctx.fillStyle=grd; ctx.beginPath();ctx.moveTo(x-30,0);ctx.lineTo(x+30,0);ctx.lineTo(x+120,H);ctx.lineTo(x+60,H);ctx.closePath();ctx.fill(); }
+  ctx.restore();
+}
+function drawBubbles(dt){
+  if(Math.random()<.6)state.bubbles.push({x:rand(0,W),y:H+10,r:rand(2,6),vy:rand(20,55),drift:rand(-12,12),phase:rand(0,Math.PI*2)});
+  for(let i=state.bubbles.length-1;i>=0;i--){ const b=state.bubbles[i]; b.y-=b.vy*dt;b.phase+=dt*1.5;b.x+=Math.sin(b.phase)*b.drift*dt; if(b.y<-10){state.bubbles.splice(i,1);continue;} ctx.fillStyle="rgba(180,230,255,0.12)";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill(); ctx.strokeStyle="rgba(180,230,255,0.25)";ctx.lineWidth=1;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.stroke(); }
+}
+function drawFortress(){
+  const fp=fortPos(), R=CONFIG.fortR; const ratio=clamp(state.fortHp/state.fortHpMax,0,1); const hit=state.fortHit>0;
+  if(state.fortHit>0)state.fortHit-=0.016;
+  ctx.save(); ctx.translate(fp.x,fp.y);
+  ctx.save(); ctx.rotate(state.time*0.6); ctx.globalAlpha=hit?0.9:0.32; ctx.strokeStyle=ratio>0.5?"rgba(143,224,255,1)":ratio>0.25?"rgba(255,211,78,1)":"rgba(255,120,90,1)"; ctx.lineWidth=3; ctx.setLineDash([22,10]); ctx.beginPath(); ctx.arc(0,-6,R+16,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=hit?0.6:0.18; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-6,R+9,0,Math.PI*2); ctx.stroke(); ctx.restore();
+  const base=ctx.createRadialGradient(0,4,4,0,4,R); base.addColorStop(0,"#5b7a96"); base.addColorStop(.6,"#2c4258"); base.addColorStop(1,"#0e1a26"); ctx.fillStyle=base; ctx.beginPath(); ctx.arc(0,4,R,Math.PI,0); ctx.lineTo(R,R*0.5); ctx.lineTo(-R,R*0.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="rgba(143,224,255,.5)"; for(let i=-2;i<=2;i++){ const bx=i*11; ctx.beginPath(); ctx.arc(bx,8,1.6,0,Math.PI*2); ctx.fill(); }
+  const pulse=0.5+0.5*Math.sin(state.time*4); const coreR=11+pulse*2.5; const coreColor=ratio>0.5?"#8fe0ff":ratio>0.25?"#ffd34e":"#ff7a59";
+  const glow=ctx.createRadialGradient(0,-6,0,0,-6,coreR*2.4); glow.addColorStop(0,coreColor); glow.addColorStop(1,"rgba(0,0,0,0)"); ctx.globalAlpha=0.55+0.3*pulse; ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,-6,coreR*2.4,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+  ctx.fillStyle="#eaf6ff"; ctx.beginPath(); ctx.arc(0,-6,coreR*0.55,0,Math.PI*2); ctx.fill(); ctx.fillStyle=coreColor; ctx.beginPath(); ctx.arc(0,-6,coreR,0,Math.PI*2); ctx.globalAlpha=0.55; ctx.fill(); ctx.globalAlpha=1;
+  ctx.restore();
+  if(ratio<0.33&&state.mode==="playing"&&Math.random()<0.4)state.particles.push({x:fp.x+rand(-R,R)*0.6,y:fp.y-rand(0,R*0.5),vx:rand(-20,20),vy:rand(-60,-20),life:rand(.4,.8),max:.8,color:"#ff9a3a"});
+}
+function drawCannon(){
+  const fp=fortPos(), c=cannonBase();
+  ctx.save(); ctx.translate(fp.x,fp.y-6);
+  const halfW=6+Math.min(8,(c.dmg-1)*0.9); const len=30+Math.min(20,c.netR*0.08);
+  for(let i=0;i<c.barrels;i++){ const off=c.barrels===1?0:(i-(c.barrels-1)/2)*(halfW*2+2); ctx.save(); ctx.translate(off,0); ctx.rotate(state.aim+Math.PI/2); const grd=ctx.createLinearGradient(0,-len,0,0); grd.addColorStop(0,"#8fe0ff");grd.addColorStop(1,"#2aa3e8"); ctx.fillStyle=grd; ctx.fillRect(-halfW,-len,halfW*2,len); ctx.fillStyle=c.tier>=2?"#ff9e2a":"#ffd34e"; ctx.beginPath(); ctx.arc(0,-len,halfW+2,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  ctx.restore();
+}
+function drawBullets(){ for(const b of state.bullets){ for(let i=0;i<b.trail.length;i++){const p=b.trail[i],a=i/b.trail.length;ctx.fillStyle=`rgba(143,224,255,${a*.4})`;ctx.beginPath();ctx.arc(p.x,p.y,3*a,0,Math.PI*2);ctx.fill();} const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.rocket>0?10:8); if(b.rocket>0){g.addColorStop(0,"#fff");g.addColorStop(.4,"#ffd34e");g.addColorStop(1,"rgba(255,122,89,0)");}else{g.addColorStop(0,"#fff");g.addColorStop(.5,"#8fe0ff");g.addColorStop(1,"rgba(42,163,232,0)");} ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,b.rocket>0?10:8,0,Math.PI*2); ctx.fill(); } }
+function drawBossShots(){
+  for(const s of state.bossShots){ const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r); g.addColorStop(0,"#fff"); g.addColorStop(.5,"#c08bff"); g.addColorStop(1,"rgba(192,139,255,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); }
+}
+function updateBossShots(dt){
+  const fp=fortPos();
+  for(const s of state.bossShots){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.life-=dt;
+    if(dist2(s.x,s.y,fp.x,fp.y)<(CONFIG.fortR+6)*(CONFIG.fortR+6)){ damageFort(s.dmg); state.shake=Math.min(6,state.shake+2); s.life=0; }
+    if(s.x<-30||s.x>W+30||s.y<-30||s.y>H+30)s.life=0;
+  }
+  state.bossShots=state.bossShots.filter(s=>s.life>0);
+}
+function drawNets(){ for(const n of state.nets){ const t=1-n.life/n.max, r=Math.max(2,n.r*t); ctx.save(); const isRocket=n.color==="#ff9a3a"; ctx.strokeStyle=`rgba(${isRocket?"255,154,58":"143,224,255"},${0.7*(1-t*0.6)})`; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(n.x,n.y,r,0,Math.PI*2); ctx.stroke(); ctx.strokeStyle=`rgba(255,255,255,${0.35*(1-t)})`; ctx.lineWidth=1; for(let i=1;i<=3;i++){const rr=r*i/4;ctx.beginPath();ctx.arc(n.x,n.y,rr,0,Math.PI*2);ctx.stroke();} ctx.beginPath(); ctx.moveTo(n.x-r,n.y);ctx.lineTo(n.x+r,n.y);ctx.moveTo(n.x,n.y-r);ctx.lineTo(n.x,n.y+r);ctx.stroke(); ctx.restore(); } }
+function drawBeams(){ for(const b of state.beams){ const a=clamp(b.life/b.max,0,1); ctx.strokeStyle=`rgba(180,230,255,${a})`; ctx.lineWidth=2.5; ctx.beginPath(); const segs=4,x1=b.x1,y1=b.y1,x2=b.x2,y2=b.y2; ctx.moveTo(x1,y1); for(let i=1;i<segs;i++){const t=i/segs; ctx.lineTo(x1+(x2-x1)*t+rand(-6,6), y1+(y2-y1)*t+rand(-6,6));} ctx.lineTo(x2,y2); ctx.stroke(); } for(const b of state.magnetBeams){ const a=clamp(b.life/b.max,0,1); ctx.strokeStyle=b.color; ctx.globalAlpha=a*0.6; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(b.x1,b.y1); ctx.lineTo(b.x2,b.y2); ctx.stroke(); ctx.globalAlpha=1; } }
+function drawDrops(){ for(const m of state.drops){ const blink=m.life<2?(Math.sin(state.time*16)>0?1:0.35):1; ctx.save(); ctx.globalAlpha=blink; ctx.translate(m.x,m.y); const g=ctx.createRadialGradient(0,0,0,0,0,9); g.addColorStop(0,"#fff0a8");g.addColorStop(.6,"#ffd34e");g.addColorStop(1,"rgba(255,211,78,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#c98c1a"; ctx.font="bold 10px sans-serif"; ctx.textAlign="center";ctx.textBaseline="middle"; ctx.fillText("$",0,0); ctx.restore(); } ctx.globalAlpha=1; }
+function drawWeaponGlyphOn(c, key){ if(key==="shot"){c.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2+i*Math.PI*2/3;c.moveTo(0,0);c.lineTo(Math.cos(a)*7,Math.sin(a)*7);}c.stroke();}else if(key==="zap"){c.beginPath();c.moveTo(-3,-8);c.lineTo(3,-1);c.lineTo(-3,1);c.lineTo(3,8);c.stroke();}else if(key==="poison"){c.beginPath();c.moveTo(0,-8);c.quadraticCurveTo(6,0,0,8);c.quadraticCurveTo(-6,0,0,-8);c.fill();}else if(key==="frost"){c.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;c.moveTo(-Math.cos(a)*7,-Math.sin(a)*7);c.lineTo(Math.cos(a)*7,Math.sin(a)*7);}c.stroke();c.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;c.moveTo(-Math.cos(a)*4,-Math.sin(a)*4);c.lineTo(Math.cos(a)*4,Math.sin(a)*4);}c.stroke();}else{c.beginPath();c.moveTo(0,-8);c.lineTo(5,-1);c.lineTo(2,-1);c.lineTo(2,7);c.lineTo(-2,7);c.lineTo(-2,-1);c.lineTo(-5,-1);c.closePath();c.fill();} }
+function drawParticles(){ for(const p of state.particles){ const a=clamp(p.life/p.max,0,1); if(p.ring){ ctx.strokeStyle=p.color; ctx.globalAlpha=a*0.6; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(1.2-a),0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; continue; } ctx.globalAlpha=a; ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; } }
+function drawFloats(){ ctx.textAlign="center";ctx.textBaseline="middle"; for(const f of state.floats){ const a=clamp(f.life/f.max,0,1); ctx.globalAlpha=a; ctx.font=(f.big?"bold 22px":"bold 16px")+" 'PingFang SC',sans-serif"; ctx.lineWidth=3; ctx.strokeStyle="rgba(4,18,31,0.85)"; ctx.strokeText(f.text,f.x,f.y); ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y); ctx.globalAlpha=1; } }
+function spawnHitParticles(x,y,color){ for(let i=0;i<6;i++){const a=rand(0,Math.PI*2),sp=rand(40,120);state.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.3,.5),max:.5,color});} }
+
+/* ---------- 14. 主循环 ---------- */
+let lastT=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-lastT)/1000); lastT=now; state.time+=dt;
+  // 命中停顿：冻结游戏逻辑几帧，制造重量感（仍绘制）
+  let frozen = state.hitStop > 0;
+  if(frozen) state.hitStop -= dt;
+  let sx=0,sy=0;
+  if(state.shake>0){ sx=rand(-state.shake,state.shake); sy=rand(-state.shake,state.shake); state.shake=Math.max(0,state.shake-dt*18); }
+  ctx.save(); ctx.translate(sx,sy);
+  drawBackground(); drawBubbles(dt);
+  if(state.mode==="playing" && !frozen) update(dt);
+  drawFortress();
+  for(const f of state.fishes) drawFish(f);
+  drawNets(); drawBullets(); drawBossShots(); drawBeams(); drawDrops(); drawParticles(); drawFloats();
+  if(state.mode==="playing"||state.mode==="shop") drawCannon();
+  ctx.restore();
+  // 屏幕闪白/闪红（击杀/被咬反馈）
+  if(state.flash>0){
+    ctx.fillStyle = state.flashColor;
+    ctx.globalAlpha = state.flash;
+    ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha = 1;
+    state.flash = Math.max(0, state.flash - dt*4);
+  }
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(now=>{lastT=now;requestAnimationFrame(loop);});
+
+function update(dt){
+  // 连击衰减
+  if(state.combo>0){ state.comboTimer-=dt; if(state.comboTimer<=0){ state.combo=0; } }
+  state.spawnTimer-=dt;
+  const lv=state.cannonLv;
+  const interval=spawnIntervalFor(lv);
+  if(state.spawnTimer<=0){ spawnFish(); if(lv>=8&&Math.random()<0.30)spawnFish(); state.spawnTimer=interval*rand(.7,1.2); }
+  if(state.fireCd>0)state.fireCd-=dt;
+  for(const f of state.fishes) updateFish(f,dt);
+  state.fishes=state.fishes.filter(f=>!f.dead&&f.x>-150&&f.x<W+150&&f.y>-150&&f.y<H+150);
+  for(const b of state.bullets) updateBullet(b,dt);
+  state.bullets=state.bullets.filter(b=>!b.dead);
+  for(const n of state.nets)n.life-=dt; state.nets=state.nets.filter(n=>n.life>0);
+  for(const b of state.beams)b.life-=dt; state.beams=state.beams.filter(b=>b.life>0);
+  for(const b of state.magnetBeams)b.life-=dt; state.magnetBeams=state.magnetBeams.filter(b=>b.life>0);
+  updateBossShots(dt);
+  updateDrops(dt);
+  for(const p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;p.life-=dt;} state.particles=state.particles.filter(p=>p.life>0);
+  for(const f of state.floats){f.y+=f.vy*dt;f.life-=dt;} state.floats=state.floats.filter(f=>f.life>0);
+}
+
+/* ---------- 15. 输入 ---------- */
+function setAimFromPoint(x,y){ const fp=fortPos(); let a=Math.atan2(y-fp.y,x-fp.x); if(a>0)a=a<Math.PI/2?0.001:Math.PI-0.001; state.aim=a; }
+canvas.addEventListener("mousemove",e=>{if(state.mode==="playing")setAimFromPoint(e.clientX,e.clientY);});
+canvas.addEventListener("mousedown",e=>{ ensureAudio(); if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume(); startBGMIfNeeded(); if(state.mode==="playing"){setAimFromPoint(e.clientX,e.clientY);fire();} });
+canvas.addEventListener("touchstart",e=>{ e.preventDefault(); ensureAudio(); if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume(); startBGMIfNeeded(); const t=e.touches[0]; if(state.mode==="playing"){setAimFromPoint(t.clientX,t.clientY);fire();} },{passive:false});
+canvas.addEventListener("touchmove",e=>{ e.preventDefault(); const t=e.touches[0]; if(state.mode==="playing")setAimFromPoint(t.clientX,t.clientY); },{passive:false});
+window.addEventListener("keydown",e=>{
+  // 空格：暂停/继续。菜单或结算时则开始新游戏
+  if(e.code==="Space"){
+    e.preventDefault(); ensureAudio(); if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume(); startBGMIfNeeded();
+    if(state.mode==="playing"){ pauseGame(); }
+    else if(state.mode==="paused"){ resumeGame(); }
+    else if(state.mode==="menu"||state.mode==="over"){ startGame(); }
+  }
+});
+function pauseGame(){
+  state.mode="paused";
+  document.getElementById("pause-overlay").classList.add("show");
+  sfx.up();
+}
+function resumeGame(){
+  state.mode="playing";
+  document.getElementById("pause-overlay").classList.remove("show");
+}
+document.getElementById("resume-btn").addEventListener("click",resumeGame);
+function startBGMIfNeeded(){ if(!state.bgmOn) BGM.start(); }
+document.getElementById("mute-btn").addEventListener("click",()=>{ state.muted=!state.muted; document.getElementById("mute-btn").textContent=state.muted?"♪̸":"♪"; document.getElementById("mute-btn").style.opacity=state.muted?0.5:1; BGM.setMuted(state.muted); });
+
+/* ---------- 16. UI ---------- */
+const ui={ score:document.getElementById("ui-score"), kill:document.getElementById("ui-kill"), best:document.getElementById("ui-best"), fortBar:document.getElementById("fort-bar-inner"), fortNum:document.getElementById("fort-num"), cannonlv:document.getElementById("ui-cannonlv"), tier:document.getElementById("ui-tier"), coin:document.getElementById("ui-coin"), exp:document.getElementById("ui-exp"), expneed:document.getElementById("ui-expneed"), coinBar:document.getElementById("coin-bar-inner"), weaponsBox:document.getElementById("weapons"), lvname:document.getElementById("ui-lvname"), lvsub:document.getElementById("ui-lvsub") };
+function buildWeaponSlots(){ ui.weaponsBox.innerHTML=""; for(const d of CONFIG.weaponDefs){ const el=document.createElement("div"); el.className="wpn"; el.dataset.key=d.key; el.innerHTML=`<div class="wpn-ico"><canvas width="24" height="24"></canvas></div><div class="wpn-lv">LV0</div>`; ui.weaponsBox.appendChild(el); const cv=el.querySelector("canvas"),c=cv.getContext("2d"); c.translate(12,12); c.strokeStyle=d.color; c.fillStyle=d.color; c.lineWidth=1.6; drawWeaponGlyphOn(c,d.key); } }
+function buildPassiveSlots(){
+  const box=document.getElementById("passives");
+  box.innerHTML="";
+  for(const d of CONFIG.passiveDefs){
+    const el=document.createElement("div"); el.className="wpn"; el.dataset.key=d.key; el.style.cssText="display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 1px;border-radius:6px;background:rgba(143,224,255,.06);border:1px solid rgba(143,224,255,.12)";
+    el.innerHTML=`<canvas width="18" height="18"></canvas><div style="font-size:8.5px;color:#9fd6f0;font-variant-numeric:tabular-nums">0</div>`;
+    box.appendChild(el);
+    const cv=el.querySelector("canvas"),c=cv.getContext("2d");
+    c.translate(9,9); c.strokeStyle=d.color; c.fillStyle=d.color; c.lineWidth=1.3;
+    drawPassiveGlyphOn(c,d.key);
+  }
+}
+buildPassiveSlots();
+buildWeaponSlots();
+function updateHUD(){
+  ui.score.textContent=state.score; ui.kill.textContent=state.kill; ui.best.textContent=state.best;
+  const ratio=clamp(state.fortHp/state.fortHpMax,0,1); ui.fortBar.style.width=(ratio*100)+"%"; ui.fortBar.style.background=ratio>0.5?"linear-gradient(90deg,#4be0a6,#7dffc4)":ratio>0.25?"linear-gradient(90deg,#ffd34e,#ff9e2a)":"linear-gradient(90deg,#ff8a5a,#ff5a5a)"; ui.fortNum.textContent=Math.ceil(state.fortHp)+" / "+state.fortHpMax;
+  const c=cannonBase(); const maxed=state.cannonLv>=CONFIG.cannonMaxLv-1; ui.cannonlv.textContent="LV"+(state.cannonLv+1)+"/"+CONFIG.cannonMaxLv+(maxed?" 满":""); ui.tier.textContent=c.form+" · T"+(c.tier+1);
+  // 经验条（升炮台用）
+  ui.exp.textContent=state.exp; const eneed=maxed?state.exp:cannonExpNeed(state.cannonLv); ui.expneed.textContent=maxed?"—":eneed; const er=maxed?1:clamp(state.exp/eneed,0,1); ui.coinBar.style.width=(er*100)+"%";
+  // 金币（买武器用）
+  ui.coin.textContent=state.coin;
+  // 商店弹窗时同步刷新金币显示
+  if(state.mode==="shop") document.getElementById("shop-coin").textContent=state.coin;
+  for(const w of state.weapons){ const el=ui.weaponsBox.querySelector(`.wpn[data-key="${w.key}"]`); if(!el)continue;
+    const evo=wpnEvolved(w.key);
+    el.querySelector(".wpn-lv").textContent = evo ? "✨" : "LV"+w.level;
+    el.classList.toggle("has",w.level>0||evo); el.classList.toggle("maxed",evo||w.level>=wpnDef(w.key).max);
+    if(evo) el.style.borderColor=evoDef(w.key).color;
+  }
+  // 被动格
+  for(const p of state.passives){ const el=document.querySelector(`#passives .wpn[data-key="${p.key}"]`); if(!el)continue; el.querySelector("div").textContent=p.level; el.style.borderColor = p.level>=passiveDef(p.key).max ? passiveDef(p.key).color : "rgba(143,224,255,.12)"; }
+  // 连击条
+  const cw=document.getElementById("combo-wrap");
+  if(state.combo>0){
+    cw.style.display="block";
+    const mult=comboMult(state.combo);
+    document.getElementById("combo-bar-inner").style.width=(state.comboTimer/4*100)+"%";
+    document.getElementById("combo-text").textContent="COMBO x"+state.combo+"  ("+mult.toFixed(1)+"x)";
+  } else { cw.style.display="none"; }
+  // 关卡随炮台等级变化
+  const lvl=curLevel(); ui.lvname.textContent=lvl.name; ui.lvsub.textContent=lvl.sub;
+  // 满 20 级后显示常驻商店按钮
+  document.getElementById("persistent-shop-btn").style.display = state.mode==="playing" ? "flex" : "none";
+}
+
+const overlay=document.getElementById("overlay");
+const ovTitle=document.getElementById("ov-title");
+const ovResult=document.getElementById("ov-result");
+const ovLevel=document.getElementById("ov-level");
+const ovScore=document.getElementById("ov-score"); const ovBest=document.getElementById("ov-best"); const ovWp=document.getElementById("ov-wp"); const ovNew=document.getElementById("ov-newbest");
+const playBtn=document.getElementById("play-btn");
+function showStartOverlay(){
+  overlay.classList.remove("hidden"); ovTitle.style.display="block"; ovResult.style.display="none"; ovLevel.style.display="none"; document.getElementById("ov-how").style.display="block"; playBtn.style.display="inline-block"; playBtn.textContent="开始游戏";
+}
+playBtn.addEventListener("click",()=>{ ensureAudio(); if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume(); startBGMIfNeeded(); startGame(); });
+function startGame(){
+  state.mode="playing"; state.level=0; state.levelKills=0; state.levelBossKills=0;
+  state.score=0; state.kill=0; state.cannonLv=0; state.coin=0; state.exp=0;
+  state.fortHpMax=fortMaxForLv(0); state.fortHp=state.fortHpMax; state.fortHit=0;
+  state.weapons=freshWeapons(); state.passives=freshPassives(); state.evolutions={}; state.fireCd=0;
+  state.combo=0; state.comboTimer=0; state.hitStop=0; state.flash=0;
+  state.fishes=[];state.bullets=[];state.nets=[];state.drops=[];state.beams=[];state.magnetBeams=[];state.bossShots=[];
+  state.particles=[];state.floats=[]; state.spawnTimer=0.6; state.shake=0;
+  overlay.classList.add("hidden"); skillShop.classList.remove("show");
+  document.getElementById("boss-warn").style.display="none";
+}
+function gameOver(){
+  if(state.mode!=="playing")return; state.mode="over"; sfx.over();
+  const fp=fortPos(); for(let i=0;i<50;i++){const a=Math.random()*Math.PI*2,sp=rand(60,280);state.particles.push({x:fp.x,y:fp.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.6,1.2),max:1.2,color:choice(["#8fe0ff","#ffd34e","#ff5a5a","#2aa3e8"])});}
+  const isBest=state.score>state.best; if(isBest){state.best=state.score;localStorage.setItem("fishEvoBestV5",state.best);}
+  ovScore.textContent=state.score; ovBest.textContent=state.best; ovNew.style.display=isBest?"inline-block":"none";
+  const wpTxt=state.weapons.filter(w=>w.level>0).map(w=>wpnDef(w.key).name+"LV"+w.level).join(" · ")||"无特殊武器";
+  ovWp.innerHTML="炮台 "+cannonBase().form+" LV"+(state.cannonLv+1)+" &nbsp;|&nbsp; "+wpTxt;
+  ovTitle.style.display="none"; ovLevel.style.display="none"; ovResult.style.display="block"; document.getElementById("ov-how").style.display="none"; playBtn.style.display="inline-block"; playBtn.textContent="再来一局";
+  overlay.classList.remove("hidden"); document.getElementById("boss-warn").style.display="none";
+}
+
+showStartOverlay(); updateHUD();
+</script>
+</body>
+</html>

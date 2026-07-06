@@ -1,0 +1,26 @@
+# 大体积非游戏内容（AI 图像产物，197MB，不适合放 git）
+gallery/
+generated/
+
+# 含密钥的脚本（飞书 APP_SECRET 等，切勿上传公网）
+feishu_notify.py
+_check_new_wiki.py
+_check_records2.py
+_test_record.py
+_test_upload.py
+.mcp.json
+
+# 调试/临时文件（调试探针副本、headless 输出等）
+vt*.html
+probe*.html
+probe*.log
+chrome_err.log
+dom_dump.html
+
+# Windows 保留设备名（误创建，git 无法索引）
+nul
+
+# 系统/编辑器
+Thumbs.db
+.DS_Store
+*.swp

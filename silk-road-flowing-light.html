@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>丝路流光 · 古代丝绸之路动态地图</title>
+<style>
+  :root{
+    --gold:#f6c453;
+    --gold-bright:#ffe07a;
+    --azure:#4aa8ff;
+    --azure-bright:#7fd0ff;
+    --jade:#46d6a3;
+    --jade-bright:#7dffc4;
+    --ink:#0b1026;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Serif SC",serif;
+    color:#e8eefc;
+    background:#070b1c;
+    background-image:
+      radial-gradient(1px 1px at 13% 22%, rgba(255,255,255,.7), transparent),
+      radial-gradient(1px 1px at 27% 67%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 44% 18%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1.4px 1.4px at 63% 41%, rgba(255,255,255,.8), transparent),
+      radial-gradient(1px 1px at 78% 12%, rgba(255,255,255,.45), transparent),
+      radial-gradient(1px 1px at 86% 56%, rgba(255,255,255,.55), transparent),
+      radial-gradient(1.2px 1.2px at 8% 80%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 92% 84%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1200px 800px at 70% 10%, #14204a 0%, transparent 60%),
+      radial-gradient(900px 700px at 10% 90%, #1a1438 0%, transparent 55%),
+      linear-gradient(180deg,#070b1c 0%, #0a1130 60%, #070b1c 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* ---------- 标题区 ---------- */
+  header{
+    text-align:center;
+    padding:34px 16px 6px;
+  }
+  .title{
+    font-size:clamp(30px,5vw,52px);
+    font-weight:800;
+    letter-spacing:.22em;
+    background:linear-gradient(90deg,#ffe07a,#f6c453 40%,#fff3cf 50%,#f6c453 60%,#ffe07a);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+    background-size:200% auto;
+    animation:shimmer 6s linear infinite;
+    text-shadow:0 0 24px rgba(246,196,83,.25);
+  }
+  @keyframes shimmer{to{background-position:200% center}}
+  .subtitle{
+    margin-top:8px;
+    font-size:clamp(12px,1.6vw,15px);
+    letter-spacing:.42em;
+    color:#9fb2dc;
+    text-transform:uppercase;
+  }
+  .subtitle .zh{letter-spacing:.5em;color:#c7d4f2;text-transform:none}
+
+  /* ---------- 主区 ---------- */
+  .stage{
+    max-width:1280px;margin:0 auto;padding:6px 14px 0;
+  }
+  .map-wrap{
+    position:relative;
+    border:1px solid rgba(246,196,83,.25);
+    border-radius:14px;
+    background:radial-gradient(120% 100% at 50% 0%, rgba(40,60,110,.35), rgba(7,11,28,.2) 70%);
+    box-shadow:0 0 60px rgba(20,32,74,.6), inset 0 0 80px rgba(7,11,28,.7);
+    overflow:hidden;
+  }
+  .map-wrap::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(7,11,28,.85) 100%);
+    z-index:5;
+  }
+  svg.map{display:block;width:100%;height:auto}
+
+  /* ---------- 路线 ---------- */
+  .route-base{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.42;filter:url(#softGlow)}
+  .route-flow{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:3 27;filter:url(#strongGlow)}
+  .r-land-base{stroke:var(--gold)}
+  .r-land     {stroke:var(--gold-bright);animation:flow 1.5s linear infinite}
+  .r-sea-base {stroke:var(--azure)}
+  .r-sea      {stroke:var(--azure-bright);animation:flow-sea 1.9s linear infinite}
+  .r-india-base{stroke:var(--jade)}
+  .r-india    {stroke:var(--jade-bright);animation:flow 1.7s linear infinite}
+  @keyframes flow     {to{stroke-dashoffset:-30}}
+  @keyframes flow-sea {to{stroke-dashoffset:-30}}
+
+  /* ---------- 城市 ---------- */
+  .node-ring{fill:none;stroke:var(--gold-bright);stroke-width:1.1;transform-box:fill-box;transform-origin:center;animation:pulse 2.6s ease-out infinite}
+  .node-ring.sea{stroke:var(--azure-bright)}
+  .node-dot{fill:#fff7e0;stroke:rgba(255,231,160,.9);stroke-width:.6;filter:url(#softGlow);cursor:pointer;transition:transform .2s}
+  .node-dot.minor{fill:#cfe0ff;stroke:rgba(160,190,255,.7)}
+  .city{cursor:pointer}
+  .city:hover .node-dot{transform:scale(1.5)}
+  .city:hover .lbl-cn{fill:#fff;text-shadow:0 0 10px var(--gold-bright)}
+
+  .lbl-cn{font-family:"PingFang SC","Microsoft YaHei",serif;font-weight:700;fill:#f2ead0;font-size:10.5px;paint-order:stroke;stroke:#070b1c;stroke-width:2.6;stroke-linejoin:round;pointer-events:none;transition:fill .2s}
+  .lbl-en{font-size:5.6px;letter-spacing:.08em;fill:#9fb2dc;paint-order:stroke;stroke:#070b1c;stroke-width:2;pointer-events:none}
+  .city.major .lbl-cn{font-size:12px;fill:#ffe9a8}
+  .city.minor{opacity:.92}
+  .lbl.minor{opacity:0;transition:opacity .35s}
+  svg.show-all .lbl.minor{opacity:1}
+
+  /* ---------- 图例 / 控件 ---------- */
+  .panel{
+    position:absolute;z-index:6;
+    background:rgba(10,16,40,.78);
+    border:1px solid rgba(246,196,83,.22);
+    border-radius:10px;
+    backdrop-filter:blur(6px);
+    padding:12px 14px;
+    font-size:12.5px;
+  }
+  .legend{top:14px;left:14px}
+  .legend h4{font-size:11px;letter-spacing:.3em;color:#9fb2dc;margin-bottom:8px;font-weight:600}
+  .legend ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+  .legend li{display:flex;align-items:center;gap:9px;color:#dbe4fb}
+  .swatch{width:30px;height:0;border-top:3px solid;border-radius:2px;flex:0 0 auto}
+  .sw-land{border-color:var(--gold-bright);box-shadow:0 0 8px var(--gold)}
+  .sw-sea{border-color:var(--azure-bright);box-shadow:0 0 8px var(--azure)}
+  .sw-india{border-color:var(--jade-bright);box-shadow:0 0 8px var(--jade)}
+  .dot-major,.dot-minor{width:9px;height:9px;border-radius:50%;flex:0 0 auto;margin-left:3px}
+  .dot-major{background:var(--gold-bright);box-shadow:0 0 8px var(--gold)}
+  .dot-minor{width:6px;height:6px;background:#cfe0ff;box-shadow:0 0 6px var(--azure);margin-left:5px}
+
+  .controls{top:14px;right:14px;display:flex;flex-direction:column;gap:8px;width:158px}
+  .controls h4{font-size:11px;letter-spacing:.3em;color:#9fb2dc;font-weight:600;margin-bottom:2px}
+  .btn{
+    cursor:pointer;border:1px solid rgba(246,196,83,.3);
+    background:rgba(246,196,83,.08);color:#ffe9a8;
+    padding:7px 10px;border-radius:7px;font-size:12px;letter-spacing:.08em;
+    text-align:center;transition:.2s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(246,196,83,.2);color:#fff}
+  .btn.off{opacity:.55}
+
+  .info{bottom:14px;left:14px;max-width:300px;min-height:78px}
+  .info .cn{font-size:18px;font-weight:800;color:#ffe9a8;letter-spacing:.06em}
+  .info .en{font-size:11px;color:#9fb2dc;letter-spacing:.12em;margin-bottom:6px}
+  .info .role{font-size:12.5px;color:#dbe4fb;line-height:1.55;margin:5px 0}
+  .info .today{font-size:11px;color:#8aa0cf}
+  .info .hint{color:#7d8bb3;font-size:11.5px;line-height:1.5}
+
+  footer{
+    text-align:center;color:#5f6e96;font-size:11.5px;
+    padding:14px 16px 30px;letter-spacing:.06em;line-height:1.7;
+  }
+
+  @media (max-width:760px){
+    .controls{display:none}
+    .info{max-width:60%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title">丝&nbsp;路&nbsp;流&nbsp;光</div>
+    <div class="subtitle">Silk Road · Flowing Light Map&nbsp;&nbsp;|&nbsp;&nbsp;<span class="zh">古 代 丝 绸 之 路</span></div>
+  </header>
+
+  <div class="stage">
+    <div class="map-wrap" id="mapWrap">
+
+      <svg class="map" id="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="古代丝绸之路动态流光地图">
+        <defs>
+          <filter id="strongGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="2.1" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+
+          <!-- 路线几何（在 defs 中定义，base/flow/粒子 三处复用） -->
+          <path id="routeLand" d="M849.6,221.6 L812.9,206.3 L804.3,190.3 L747.6,171.1 L739.3,148.2 L708.6,146.9 L685.7,157.6 L663.6,157.6 L645,161.9 L614.2,176.8 L549.8,175.2 L531.6,174.2 L515.7,193 L463.6,205.2 L417.9,217.1 L388.3,229.9 L330.6,228.2 L329.8,204.9 L278.4,163.6 L240.9,189.7 L160.7,155.9"/>
+          <path id="routeVenice" d="M278.4,163.6 L205,148 L159.5,125.4"/>
+          <path id="routeSouth" d="M747.6,171.1 L680,182 L642.3,197.1 L623.2,185.9 L614.2,176.8"/>
+          <path id="routeIndia" d="M614.2,176.8 L560,188 L549.3,200.3 L565.6,219.4 L598,250 L605,290 L615,335 L625,388"/>
+          <path id="routeSea" d="M918.6,302.4 L880.4,317.6 L827.1,336 L815,395 L801.8,497.9 L740,470 L650,440 L612.7,419.8 L530,352 L473.2,283.5 L430,338 L393.1,406.7 L372,372 L351.4,331.7 L318,290 L284.9,247.9 L281,205 L278.4,163.6"/>
+        </defs>
+
+        <!-- 陆地 -->
+        <g id="land">
+          <path d="M120,70 C200,55 380,52 560,55 C740,58 880,66 945,80 C970,120 955,170 935,215 C920,255 905,300 920,345 C905,372 870,372 850,358 C820,342 795,330 770,345 C740,375 720,410 690,442 C665,470 630,468 605,445 C585,415 575,378 558,345 C540,318 512,300 478,298 C455,300 430,315 405,330 C378,346 358,360 340,352 C330,322 326,290 330,260 C335,250 348,248 358,238 C330,232 300,228 268,224 C230,220 200,212 180,196 C168,178 162,150 160,128 C150,108 130,88 120,70 Z"
+            fill="rgba(120,142,182,.085)" stroke="rgba(150,172,214,.22)" stroke-width="1"/>
+          <!-- 非洲 -->
+          <path d="M150,250 C185,245 235,248 290,255 C300,260 305,270 300,290 C292,330 305,375 322,415 C335,455 332,500 322,530 C275,528 225,522 188,510 C160,495 152,460 150,420 C148,375 148,330 150,295 C149,278 149,262 150,250 Z"
+            fill="rgba(120,142,182,.085)" stroke="rgba(150,172,214,.22)" stroke-width="1"/>
+        </g>
+
+        <!-- 海域（叠在陆地上做示意） -->
+        <g id="seas" fill="rgba(70,110,170,.16)" stroke="rgba(120,160,210,.18)" stroke-width=".7">
+          <!-- 地中海 -->
+          <path d="M148,205 L215,212 L268,224 L300,228 L346,238 L348,250 L335,255 L290,255 L235,250 L185,250 L150,252 L142,232 Z"/>
+          <!-- 黑海 -->
+          <ellipse cx="324" cy="150" rx="23" ry="13" transform="rotate(-22 324 150)"/>
+          <!-- 里海 -->
+          <ellipse cx="430" cy="176" rx="15" ry="37"/>
+          <!-- 咸海 -->
+          <ellipse cx="498" cy="130" rx="9" ry="6"/>
+          <!-- 波斯湾 -->
+          <path d="M468,298 L452,316 L466,334 L488,326 L494,308 Z"/>
+          <!-- 红海 -->
+          <path d="M316,262 L338,348 L326,360 L306,274 Z"/>
+        </g>
+
+        <!-- 经纬网（细线） -->
+        <g id="grid" stroke="rgba(120,150,210,.10)" stroke-width=".5"></g>
+
+        <!-- 路线：base 暗光 + flow 流光 -->
+        <g id="routes">
+          <use href="#routeLand"   class="route-base r-land-base"/>
+          <use href="#routeVenice" class="route-base r-land-base"/>
+          <use href="#routeSouth"  class="route-base r-land-base"/>
+          <use href="#routeIndia"  class="route-base r-india-base"/>
+          <use href="#routeSea"    class="route-base r-sea-base"/>
+
+          <use href="#routeLand"   class="route-flow r-land"/>
+          <use href="#routeVenice" class="route-flow r-land"/>
+          <use href="#routeSouth"  class="route-flow r-land"/>
+          <use href="#routeIndia"  class="route-flow r-india"/>
+          <use href="#routeSea"    class="route-flow r-sea"/>
+        </g>
+
+        <!-- 流动光点（商队/船队） -->
+        <g id="particles"></g>
+
+        <!-- 城市节点 + 标签 -->
+        <g id="cities"></g>
+        <g id="labels"></g>
+      </svg>
+
+      <!-- 图例 -->
+      <div class="panel legend">
+        <h4>图 例</h4>
+        <ul>
+          <li><span class="swatch sw-land"></span>陆上丝绸之路</li>
+          <li><span class="swatch sw-sea"></span>海上丝绸之路</li>
+          <li><span class="swatch sw-india"></span>葱岭·身毒道</li>
+          <li><span class="dot-major"></span>都会起点</li>
+          <li><span class="dot-minor"></span>商站城邑</li>
+        </ul>
+      </div>
+
+      <!-- 控件 -->
+      <div class="panel controls">
+        <h4>操 作</h4>
+        <div class="btn" id="btnNames">显示全部地名</div>
+        <div class="btn" id="btnMotion">暂停流光</div>
+      </div>
+
+      <!-- 详情 -->
+      <div class="panel info" id="info">
+        <div class="cn">丝路流光</div>
+        <div class="en">Flowing Light · Silk Road</div>
+        <div class="hint">点击地图上的光点，查看沿线都会与城邑的来历。金色为陆路，青蓝为海路，翠绿为翻越葱岭通往身毒（印度）的支线。</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    注：本图为示意性艺术呈现，海岸线、海域与商道走向经过简化与风格化处理，仅作文化 visualization 之用。<br/>
+    Flowing-Light Map of the Ancient Silk Road · 单文件 HTML / SVG 动画
+  </footer>
+
+<script>
+(function(){
+  const svgns = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("map");
+
+  /* ---------- 经纬网格 ---------- */
+  const grid = document.getElementById("grid");
+  for(let lon=0; lon<=120; lon+=20){
+    const x = (lon+10)/140*1000;
+    const l = document.createElementNS(svgns,"line");
+    l.setAttribute("x1",x);l.setAttribute("y1",30);l.setAttribute("x2",x);l.setAttribute("y2",540);
+    grid.appendChild(l);
+  }
+  for(let lat=0; lat<=50; lat+=10){
+    const y = (60-lat)/65*560;
+    const l = document.createElementNS(svgns,"line");
+    l.setAttribute("x1",20);l.setAttribute("y1",y);l.setAttribute("x2",980);l.setAttribute("y2",y);
+    grid.appendChild(l);
+  }
+
+  /* ---------- 城市数据 ---------- */
+  const cities = [
+    {id:'changan',cn:'长安',en:"Chang'an",x:849.6,y:221.6,major:true,r:'land',role:'汉唐都城，陆上丝绸之路的东端起点，万国商旅汇聚之地。',today:'中国 · 陕西 西安'},
+    {id:'lanzhou',cn:'兰州',en:'Lanzhou',x:812.9,y:206.3,r:'land',today:'中国 · 甘肃'},
+    {id:'dunhuang',cn:'敦煌',en:'Dunhuang',x:747.6,y:171.1,major:true,r:'land',role:'河西走廊咽喉，莫高窟所在，出阳关、玉门关即入西域。',today:'中国 · 甘肃'},
+    {id:'hami',cn:'伊吾',en:'Hami',x:739.3,y:148.2,r:'land',today:'中国 · 新疆 哈密'},
+    {id:'turpan',cn:'车师',en:'Turpan',x:708.6,y:146.9,r:'land',today:'中国 · 新疆 吐鲁番'},
+    {id:'kucha',cn:'龟兹',en:'Kucha',x:663.6,y:157.6,r:'land',today:'中国 · 新疆 库车'},
+    {id:'khotan',cn:'于阗',en:'Khotan',x:642.3,y:197.1,r:'land',today:'中国 · 新疆 和田',role:'南道重镇，以产玉与丝绸闻名。'},
+    {id:'kashgar',cn:'疏勒',en:'Kashgar',x:614.2,y:176.8,major:true,r:'land',role:'葱岭门户，南北两道在此交汇，西越帕米尔入中亚。',today:'中国 · 新疆 喀什'},
+    {id:'samarkand',cn:'撒马尔罕',en:'Samarkand',x:549.8,y:175.2,major:true,r:'land',role:'中亚河中明珠，粟特商人之都，东西文化在此交融。',today:'乌兹别克斯坦'},
+    {id:'bukhara',cn:'布哈拉',en:'Bukhara',x:531.6,y:174.2,r:'land',today:'乌兹别克斯坦'},
+    {id:'merv',cn:'木鹿',en:'Merv',x:515.7,y:193,r:'land',today:'土库曼斯坦 · 马雷'},
+    {id:'kabul',cn:'迦毕试',en:'Kabul',x:565.6,y:219.4,r:'india',today:'阿富汗 · 喀布尔'},
+    {id:'baghdad',cn:'巴格达',en:'Baghdad',x:388.3,y:229.9,major:true,r:'land',role:'阿拔斯王朝都城，丝路中段贸易与学术中心。',today:'伊拉克'},
+    {id:'damascus',cn:'大马士革',en:'Damascus',x:330.6,y:228.2,r:'land',today:'叙利亚'},
+    {id:'aleppo',cn:'阿勒颇',en:'Aleppo',x:336.9,y:204.9,r:'land',today:'叙利亚'},
+    {id:'constantinople',cn:'君士坦丁堡',en:'Constantinople',x:278.4,y:163.6,major:true,r:'land',role:'拜占庭帝国都城，扼博斯普鲁斯海峡，欧亚枢纽。',today:'土耳其 · 伊斯坦布尔'},
+    {id:'athens',cn:'雅典',en:'Athens',x:240.9,y:189.7,r:'land',today:'希腊'},
+    {id:'rome',cn:'罗马',en:'Rome',x:160.7,y:155.9,major:true,r:'land',role:'丝绸之路的西端，地中海文明与罗马帝国的中心。',today:'意大利 · 罗马'},
+    {id:'venice',cn:'威尼斯',en:'Venice',x:159.5,y:125.4,major:true,r:'land',role:'中世纪地中海贸易共和国，香料与丝绸的集散地。',today:'意大利 · 威尼斯'},
+    {id:'quanzhou',cn:'泉州',en:'Quanzhou',x:918.6,y:302.4,major:true,r:'sea',role:'古称刺桐港，海上丝绸之路东端起点，宋元东方第一大港。',today:'中国 · 福建'},
+    {id:'guangzhou',cn:'广州',en:'Guangzhou',x:880.4,y:317.6,r:'sea',today:'中国 · 广东'},
+    {id:'malacca',cn:'满剌加',en:'Malacca',x:801.8,y:497.9,r:'sea',role:'马六甲海峡要冲，东西洋海上贸易咽喉。',today:'马来西亚 · 马六甲'},
+    {id:'calicut',cn:'古里',en:'Calicut',x:612.7,y:419.8,r:'sea',role:'印度西岸大港，郑和下西洋的重要中转地。',today:'印度 · 卡利卡特'},
+    {id:'hormuz',cn:'忽鲁谟斯',en:'Hormuz',x:473.2,y:283.5,r:'sea',today:'伊朗 · 霍尔木兹'},
+    {id:'aden',cn:'亚丁',en:'Aden',x:393.1,y:406.7,r:'sea',today:'也门'},
+    {id:'alexandria',cn:'亚历山大',en:'Alexandria',x:284.9,y:247.9,major:true,r:'sea',role:'地中海南岸大港，连接海上与陆上丝路的关键节点。',today:'埃及'}
+  ];
+
+  /* ---------- 渲染城市 ---------- */
+  const citiesG = document.getElementById("cities");
+  const labelsG = document.getElementById("labels");
+  cities.forEach(c=>{
+    const g = document.createElementNS(svgns,"g");
+    g.setAttribute("class","city "+(c.major?"major":"minor"));
+    g.setAttribute("data-id",c.id);
+
+    if(c.major){
+      const ring = document.createElementNS(svgns,"circle");
+      ring.setAttribute("cx",c.x);ring.setAttribute("cy",c.y);ring.setAttribute("r",7);
+      ring.setAttribute("class","node-ring"+(c.r==='sea'?" sea":""));
+      g.appendChild(ring);
+    }
+    const dot = document.createElementNS(svgns,"circle");
+    dot.setAttribute("cx",c.x);dot.setAttribute("cy",c.y);
+    dot.setAttribute("r",c.major?3.4:2.2);
+    dot.setAttribute("class","node-dot"+(c.major?"":" minor"));
+    g.appendChild(dot);
+
+    g.addEventListener("click",()=>showInfo(c));
+    citiesG.appendChild(g);
+
+    // 标签
+    const lbl = document.createElementNS(svgns,"g");
+    lbl.setAttribute("class","lbl "+(c.major?"major":"minor"));
+    const leftEdge = c.x < 190;
+    const lx = leftEdge ? c.x-9 : c.x+9;
+    const ta = leftEdge ? "end" : "start";
+    const cn = document.createElementNS(svgns,"text");
+    cn.setAttribute("x",lx);cn.setAttribute("y",c.y-5);
+    cn.setAttribute("text-anchor",ta);cn.setAttribute("class","lbl-cn");
+    cn.textContent = c.cn;
+    lbl.appendChild(cn);
+    if(c.major){
+      const en = document.createElementNS(svgns,"text");
+      en.setAttribute("x",lx);en.setAttribute("y",c.y+6);
+      en.setAttribute("text-anchor",ta);en.setAttribute("class","lbl-en");
+      en.textContent = c.en;
+      lbl.appendChild(en);
+    }
+    labelsG.appendChild(lbl);
+  });
+
+  /* ---------- 流动光点 ---------- */
+  const particles = document.getElementById("particles");
+  const routeDefs = [
+    {id:'routeLand',  color:'#ffe07a', dur:9,  count:3},
+    {id:'routeVenice',color:'#ffe07a', dur:5,  count:2},
+    {id:'routeSouth', color:'#ffe07a', dur:6,  count:2},
+    {id:'routeIndia', color:'#7dffc4', dur:8,  count:2},
+    {id:'routeSea',   color:'#7fd0ff', dur:13, count:3}
+  ];
+  routeDefs.forEach(r=>{
+    for(let i=0;i<r.count;i++){
+      const c = document.createElementNS(svgns,"circle");
+      c.setAttribute("r", i===0?2.7:1.9);
+      c.setAttribute("fill", r.color);
+      c.setAttribute("filter","url(#strongGlow)");
+      c.setAttribute("class","particle");
+      const am = document.createElementNS(svgns,"animateMotion");
+      am.setAttribute("dur", r.dur+"s");
+      am.setAttribute("repeatCount","indefinite");
+      am.setAttribute("rotate","auto");
+      am.setAttribute("begin", (-r.dur*i/r.count).toFixed(2)+"s");
+      const mp = document.createElementNS(svgns,"mpath");
+      mp.setAttribute("href","#"+r.id);
+      am.appendChild(mp);
+      c.appendChild(am);
+      particles.appendChild(c);
+    }
+  });
+
+  /* ---------- 详情面板 ---------- */
+  const info = document.getElementById("info");
+  function showInfo(c){
+    info.innerHTML =
+      '<div class="cn">'+c.cn+'</div>'+
+      '<div class="en">'+c.en+'</div>'+
+      (c.role? '<div class="role">'+c.role+'</div>':'<div class="role">丝路沿线城邑与商站。</div>')+
+      '<div class="today">今址：'+c.today+'</div>';
+  }
+
+  /* ---------- 控件 ---------- */
+  const btnNames = document.getElementById("btnNames");
+  btnNames.addEventListener("click",()=>{
+    svg.classList.toggle("show-all");
+    const on = svg.classList.contains("show-all");
+    btnNames.textContent = on? "收起小地名" : "显示全部地名";
+    btnNames.classList.toggle("off", !on);
+  });
+
+  const btnMotion = document.getElementById("btnMotion");
+  let paused = false;
+  btnMotion.addEventListener("click",()=>{
+    paused = !paused;
+    const flows = svg.querySelectorAll(".route-flow");
+    flows.forEach(f=>{ f.style.animationPlayState = paused?"paused":"running"; });
+    document.querySelectorAll(".particle").forEach(p=>{
+      const am = p.querySelector("animateMotion");
+      if(am){ if(paused){ try{am.pauseAnimations&&am.pauseAnimations()}catch(e){} am.setAttribute('begin','indefinite'); } else { try{am.unpauseAnimations&&am.unpauseAnimations()}catch(e){} } }
+    });
+    // SMIL 暂停不可靠，改用整体 document 暂停
+    if(paused){ if(svg.pauseAnimations) svg.pauseAnimations(); }
+    else { if(svg.unpauseAnimations) svg.unpauseAnimations(); }
+    btnMotion.textContent = paused? "继续流光" : "暂停流光";
+    btnMotion.classList.toggle("off", !paused);
+  });
+})();
+</script>
+</body>
+</html>

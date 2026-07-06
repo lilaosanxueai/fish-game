@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>亚历山大东征 · Alexander's Anabasis</title>
+<style>
+  :root{
+    --crimson:#e23b5a;
+    --crimson-br:#ff6b8a;
+    --bronze:#cf8a39;
+    --bronze-br:#ffb866;
+    --battle:#ff4d5e;
+    --siege:#ff9a3c;
+    --gold:#ffd86b;
+    --gold-br:#ffe9a8;
+    --teal:#6fd8c8;
+    --ink:#0a0d1c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Serif SC",serif;
+    color:#e8eefc;
+    background:#070912;
+    background-image:
+      radial-gradient(1px 1px at 14% 18%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1.3px 1.3px at 38% 64%, rgba(255,255,255,.7), transparent),
+      radial-gradient(1px 1px at 56% 22%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 71% 47%, rgba(255,255,255,.55), transparent),
+      radial-gradient(1.2px 1.2px at 83% 14%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,.45), transparent),
+      radial-gradient(1px 1px at 7% 76%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1100px 700px at 72% 92%, rgba(120,30,45,.22) 0%, transparent 60%),
+      radial-gradient(900px 700px at 12% 8%, rgba(30,50,110,.4) 0%, transparent 55%),
+      linear-gradient(180deg,#070912 0%, #0c1228 55%, #0a0712 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  header{ text-align:center; padding:32px 16px 4px; }
+  .title{
+    font-size:clamp(28px,4.6vw,48px); font-weight:800; letter-spacing:.16em;
+    background:linear-gradient(90deg,#ffb866,#ff6b8a 35%,#ffe9a8 50%,#ff6b8a 65%,#ffb866);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    background-size:200% auto;animation:shimmer 7s linear infinite;
+    text-shadow:0 0 26px rgba(226,59,90,.3);
+  }
+  @keyframes shimmer{to{background-position:200% center}}
+  .subtitle{
+    margin-top:8px;font-size:clamp(11px,1.5vw,14px);letter-spacing:.34em;color:#9fb2dc;
+  }
+  .subtitle .zh{letter-spacing:.42em;color:#c7d4f2}
+  .subtitle .sep{color:#5a6a96;margin:0 10px}
+
+  .stage{ max-width:1280px;margin:0 auto;padding:6px 14px 0; }
+  .map-wrap{
+    position:relative;border:1px solid rgba(255,168,120,.22);border-radius:14px;
+    background:radial-gradient(120% 100% at 50% 0%, rgba(50,30,55,.32), rgba(7,9,18,.2) 70%);
+    box-shadow:0 0 60px rgba(30,15,40,.6), inset 0 0 90px rgba(7,9,18,.7);
+    overflow:hidden;
+  }
+  .map-wrap::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(7,9,18,.85) 100%);
+  }
+  svg.map{display:block;width:100%;height:auto}
+
+  /* ---------- 路线 ---------- */
+  .route-base{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.4;filter:url(#softGlow)}
+  .route-flow{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:4 26;filter:url(#strongGlow)}
+  .r-out-base{stroke:var(--crimson)}
+  .r-out{stroke:var(--crimson-br);animation:flow 1.5s linear infinite}
+  .r-ret-base{stroke:var(--bronze)}
+  .r-ret{stroke:var(--bronze-br);animation:flow 1.9s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-30}}
+
+  /* ---------- 标记 ---------- */
+  .mk{cursor:pointer;transition:opacity .45s, transform .25s}
+  .mk.dim{opacity:.16}
+  .mk.lit .node{transform:scale(1.35)}
+
+  .node-ring{fill:none;stroke:var(--gold-br);stroke-width:1.1;transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.7);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+  .node{transform-box:fill-box;transform-origin:center;transition:transform .25s}
+  .dot-major{fill:var(--gold-br);stroke:#fff4d6;stroke-width:.6;filter:url(#softGlow)}
+  .dot-minor{fill:var(--gold);stroke:rgba(255,216,107,.7);stroke-width:.5;filter:url(#softGlow)}
+
+  .blades line{stroke-linecap:round;filter:url(#softGlow)}
+  .flare{transform-box:fill-box;transform-origin:center;animation:flare 2.6s ease-out infinite}
+  @keyframes flare{0%{transform:scale(.4);opacity:.0}12%{opacity:.85}100%{transform:scale(4.2);opacity:0}}
+  .flare-slow{animation-duration:4.2s}
+
+  .star{fill:var(--gold);stroke:#fff4d6;stroke-width:.4;filter:url(#softGlow);transform-box:fill-box;transform-origin:center}
+  .temple line,.temple polygon{stroke-linecap:round;stroke-linejoin:round}
+  .diamond{transform-box:fill-box;transform-origin:center}
+
+  .lbl-cn{font-weight:700;fill:#f2ead0;font-size:10.5px;paint-order:stroke;stroke:#070912;stroke-width:2.6;stroke-linejoin:round;pointer-events:none;transition:fill .2s}
+  .lbl-en{font-size:5.4px;letter-spacing:.06em;fill:#9fb2dc;paint-order:stroke;stroke:#070912;stroke-width:2;pointer-events:none}
+  .mk.major .lbl-cn{font-size:12px;fill:#ffe9a8}
+  .mk.battle .lbl-cn,.mk.siege .lbl-cn{fill:#ffd0d6}
+  .mk.founded .lbl-cn{fill:#ffe6a0}
+  .mk:hover .lbl-cn{fill:#fff;text-shadow:0 0 10px currentColor}
+  .lbl.minor{opacity:0;transition:opacity .35s}
+  svg.show-all .lbl.minor{opacity:1}
+  .sea-lbl{font-style:italic;font-size:10px;letter-spacing:.18em;fill:rgba(150,180,220,.4);pointer-events:none}
+
+  /* ---------- 面板 ---------- */
+  .panel{
+    position:absolute;z-index:6;background:rgba(9,12,26,.8);border:1px solid rgba(255,168,120,.2);
+    border-radius:10px;backdrop-filter:blur(6px);padding:12px 14px;font-size:12.5px;
+  }
+  .legend{top:14px;left:14px}
+  .legend h4{font-size:11px;letter-spacing:.3em;color:#9fb2dc;margin-bottom:8px;font-weight:600}
+  .legend ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+  .legend li{display:flex;align-items:center;gap:9px;color:#dbe4fb}
+  .swatch{width:28px;height:0;border-top:3px solid;flex:0 0 auto}
+  .sw-out{border-color:var(--crimson-br);box-shadow:0 0 7px var(--crimson)}
+  .sw-ret{border-color:var(--bronze-br);box-shadow:0 0 7px var(--bronze)}
+  .ic{flex:0 0 auto;width:16px;height:16px;display:flex;align-items:center;justify-content:center}
+
+  .controls{top:14px;right:14px;display:flex;flex-direction:column;gap:8px;width:150px}
+  .controls h4{font-size:11px;letter-spacing:.3em;color:#9fb2dc;font-weight:600;margin-bottom:2px}
+  .btn{
+    cursor:pointer;border:1px solid rgba(255,168,120,.3);background:rgba(226,59,90,.1);
+    color:#ffd0d6;padding:7px 10px;border-radius:7px;font-size:12px;letter-spacing:.06em;
+    text-align:center;transition:.2s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(226,59,90,.22);color:#fff}
+  .btn.off{opacity:.55}
+
+  .info{bottom:14px;left:14px;max-width:330px;min-height:92px}
+  .info .yr{font-size:11px;letter-spacing:.22em;color:var(--bronze-br);margin-bottom:3px}
+  .info .cn{font-size:19px;font-weight:800;color:#ffe9a8;letter-spacing:.05em}
+  .info .en{font-size:11px;color:#9fb2dc;letter-spacing:.1em;margin-bottom:7px}
+  .info .story{font-size:12.5px;color:#dbe4fb;line-height:1.6}
+  .info .today{font-size:11px;color:#8aa0cf;margin-top:7px}
+  .info .hint{color:#7d8bb3;font-size:11.5px;line-height:1.55}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{
+    margin-top:16px;padding:14px 16px;background:rgba(9,12,26,.6);
+    border:1px solid rgba(255,168,120,.16);border-radius:12px;
+  }
+  .tl-head{display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}
+  .tl-head h3{font-size:12px;letter-spacing:.3em;color:#9fb2dc;font-weight:600}
+  .tl-play{
+    cursor:pointer;border:1px solid rgba(255,168,120,.35);background:rgba(226,59,90,.16);
+    color:#ffd0d6;padding:6px 16px;border-radius:7px;font-size:12.5px;letter-spacing:.08em;
+    font-family:inherit;transition:.2s;display:inline-flex;align-items:center;gap:8px;
+  }
+  .tl-play:hover{background:rgba(226,59,90,.28);color:#fff}
+  .tl-play .ic-play{width:0;height:0;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent}
+  .tl-track{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .phase{
+    flex:1 0 auto;min-width:104px;cursor:pointer;text-align:left;
+    border:1px solid rgba(255,168,120,.18);background:rgba(20,24,46,.5);
+    border-radius:8px;padding:9px 10px;transition:.22s;font-family:inherit;color:#c2cee8;
+  }
+  .phase:hover{border-color:rgba(255,168,120,.4);background:rgba(40,30,55,.6)}
+  .phase .yr{font-size:14px;font-weight:800;color:var(--bronze-br);letter-spacing:.04em;display:block}
+  .phase .yr-en{font-size:9px;color:#7d8bb3;letter-spacing:.08em;display:block;margin-bottom:3px}
+  .phase .ti{font-size:11.5px;color:#dbe4fb;line-height:1.3}
+  .phase.active{
+    border-color:var(--crimson-br);background:linear-gradient(180deg,rgba(226,59,90,.22),rgba(40,30,55,.5));
+    box-shadow:0 0 18px rgba(226,59,90,.3);
+  }
+  .phase.active .yr{color:#fff}
+
+  footer{text-align:center;color:#5f6e96;font-size:11.5px;padding:16px 16px 30px;letter-spacing:.05em;line-height:1.7}
+
+  @media (max-width:760px){
+    .controls{display:none}
+    .info{max-width:58%}
+    .legend{font-size:11px}
+  }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important} }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title">亚 历 山 大 东 征</div>
+    <div class="subtitle">Alexander's Anabasis<span class="sep">·</span><span class="zh">马其顿到印度河</span><span class="sep">·</span>前 334 — 前 323</div>
+  </header>
+
+  <div class="stage">
+    <div class="map-wrap">
+      <svg class="map" id="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="亚历山大东征动态地图">
+        <defs>
+          <filter id="strongGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="1.8" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+
+          <path id="routeOut" d="M155,135 L250,185 L255,205 L252,244 L295,192 L332,238 L382,268 L396,296 L356,316 L338,300 L392,278 L455,238 L455,275 L476,286 L500,300 L485,218 L598,255 L625,238 L650,212 L672,200 L645,250 L650,278 L685,290 L728,300 L758,308"/>
+          <path id="routeRet" d="M758,308 L745,330 L735,355 L748,372 L700,380 L640,372 L585,355 L548,330 L510,308 L478,290 L455,275"/>
+        </defs>
+
+        <!-- 经纬网格 -->
+        <g id="grid" stroke="rgba(120,150,210,.08)" stroke-width=".5"></g>
+
+        <!-- 陆地 -->
+        <g id="land" fill="rgba(168,158,138,.1)" stroke="rgba(200,190,165,.22)" stroke-width="1">
+          <!-- 欧亚主陆（希腊→小亚→黎凡特→两河→波斯→中亚→印度，含西奈连埃及） -->
+          <path d="M140,120 C175,112 205,118 222,150 C230,168 220,182 232,196 C260,188 295,180 332,168 C360,160 392,150 430,152 C470,156 510,150 548,158 C586,168 622,182 658,194 C692,206 728,214 762,228 C790,244 806,272 800,304 C794,338 772,366 750,386 C716,396 678,394 642,388 C606,378 572,362 544,340 C520,322 504,310 484,300 C468,294 456,284 456,270 C456,256 448,248 440,240 C424,250 406,256 388,262 C372,268 360,278 356,296 C352,308 348,318 342,328 C330,322 322,314 320,300 C318,284 322,270 318,256 C300,250 282,254 264,250 C246,244 232,232 224,216 C214,196 206,176 196,160 C184,144 168,132 150,128 C142,124 138,122 140,120 Z"/>
+          <!-- 阿拉伯半岛 -->
+          <path d="M470,318 C492,330 512,352 522,378 C530,406 526,432 510,446 C488,452 462,444 450,424 C440,400 444,372 452,346 C456,334 462,324 470,318 Z"/>
+          <!-- 印度次大陆东缘补足 -->
+          <path d="M760,300 C786,316 806,344 806,374 C800,398 778,408 758,400 C748,384 750,360 752,338 C754,322 756,310 760,300 Z"/>
+        </g>
+
+        <!-- 海域 -->
+        <g id="seas" fill="rgba(60,108,160,.2)" stroke="rgba(120,160,210,.2)" stroke-width=".7">
+          <!-- 地中海 -->
+          <path d="M60,150 C120,140 200,148 280,168 C320,176 360,186 388,196 C380,220 350,232 312,232 C250,236 180,232 120,224 C90,216 70,200 60,178 Z"/>
+          <!-- 爱琴海 -->
+          <path d="M196,150 C222,156 240,172 238,196 C224,206 206,202 192,190 C182,176 184,160 196,150 Z"/>
+          <!-- 黑海 -->
+          <ellipse cx="338" cy="118" rx="46" ry="20" transform="rotate(-12 338 118)"/>
+          <!-- 里海 -->
+          <ellipse cx="548" cy="190" rx="26" ry="50" transform="rotate(-18 548 190)"/>
+          <!-- 咸海 -->
+          <ellipse cx="640" cy="158" rx="11" ry="7"/>
+          <!-- 波斯湾 -->
+          <path d="M470,300 C486,310 500,328 506,348 C500,360 484,362 472,352 C460,338 456,318 458,302 Z"/>
+          <!-- 红海 -->
+          <path d="M360,300 C376,322 388,356 392,392 C384,404 372,402 366,388 C356,356 352,326 354,304 Z"/>
+          <!-- 阿拉伯海 / 印度洋 -->
+          <path d="M520,360 C580,372 660,382 740,378 C790,374 820,392 822,422 C818,452 770,464 700,460 C620,456 540,442 500,424 C484,410 496,372 520,360 Z"/>
+        </g>
+
+        <!-- 海域标签 -->
+        <g id="sea-labels">
+          <text class="sea-lbl" x="150" y="210">地 中 海</text>
+          <text class="sea-lbl" x="305" y="112">黑 海</text>
+          <text class="sea-lbl" x="540" y="200">里 海</text>
+          <text class="sea-lbl" x="476" y="338">波斯湾</text>
+          <text class="sea-lbl" x="362" y="362">红 海</text>
+          <text class="sea-lbl" x="640" y="440">阿 拉 伯 海</text>
+          <text class="sea-lbl" x="612" y="244">兴 都 库 什</text>
+        </g>
+
+        <!-- 路线 -->
+        <g id="routes">
+          <use href="#routeOut" class="route-base r-out-base"/>
+          <use href="#routeRet" class="route-base r-ret-base"/>
+          <use href="#routeOut" class="route-flow r-out"/>
+          <use href="#routeRet" class="route-flow r-ret"/>
+        </g>
+
+        <!-- 流动光点（行军纵队） -->
+        <g id="particles"></g>
+
+        <!-- 标记 -->
+        <g id="markers"></g>
+        <g id="labels"></g>
+      </svg>
+
+      <!-- 图例 -->
+      <div class="panel legend">
+        <h4>图 例</h4>
+        <ul>
+          <li><span class="swatch sw-out"></span>东征行军路线</li>
+          <li><span class="swatch sw-ret"></span>归程（格德罗西亚）</li>
+          <li><svg class="ic" viewBox="-8 -8 16 16"><g stroke="#ff4d5e" stroke-width="1.6" stroke-linecap="round"><line x1="-4" y1="-4" x2="4" y2="4"/><line x1="4" y1="-4" x2="-4" y2="4"/></g></svg>决战</li>
+          <li><svg class="ic" viewBox="-8 -8 16 16"><g stroke="#ff9a3c" stroke-width="1.6" stroke-linecap="round"><line x1="-4" y1="-4" x2="4" y2="4"/><line x1="4" y1="-4" x2="-4" y2="4"/></g></svg>围城</li>
+          <li><svg class="ic" viewBox="-8 -8 16 16"><polygon points="0,-5 1.47,-1.55 4.76,-1.55 2.1,0.6 2.94,4.05 0,2 -2.94,4.05 -2.1,0.6 -4.76,-1.55 -1.47,-1.55" fill="#ffd86b"/></svg>营建亚历山大城</li>
+          <li><svg class="ic" viewBox="-8 -8 16 16"><circle cx="0" cy="0" r="3.2" fill="#ffe9a8"/></svg>都城·重镇</li>
+        </ul>
+      </div>
+
+      <!-- 控件 -->
+      <div class="panel controls">
+        <h4>操 作</h4>
+        <div class="btn" id="btnNames">显示全部地名</div>
+        <div class="btn" id="btnReset">重置时间线</div>
+      </div>
+
+      <!-- 详情 -->
+      <div class="panel info" id="info">
+        <div class="cn">亚历山大东征</div>
+        <div class="en">Alexander's Anabasis · 334–323 BC</div>
+        <div class="hint">点击地图上的标记查看战役与城邦详情，或使用下方时间线逐年推进这场改变世界的远征。红色为东征路线，橙色为归程。</div>
+      </div>
+    </div>
+
+    <!-- 时间线 -->
+    <div class="timeline">
+      <div class="tl-head">
+        <h3>东 征 纪 年 · TIMELINE</h3>
+        <div class="tl-play" id="btnPlay"><span class="ic-play"></span><span id="playLabel">自动推进</span></div>
+      </div>
+      <div class="tl-track" id="tlTrack"></div>
+    </div>
+  </div>
+
+  <footer>
+    本图为示意性艺术呈现，海岸线、海域与行军路线经过简化与风格化处理，仅作历史 visualization 之用。<br/>
+    Flowing-Light Map of Alexander the Great's Eastern Campaign · 单文件 HTML / SVG 动画
+  </footer>
+
+<script>
+(function(){
+  const svgns = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("map");
+
+  /* ---------- 经纬网格 ---------- */
+  const grid = document.getElementById("grid");
+  for(let i=0;i<=12;i++){const x=80+i*72;const l=document.createElementNS(svgns,"line");l.setAttribute("x1",x);l.setAttribute("y1",40);l.setAttribute("x2",x);l.setAttribute("y2",520);grid.appendChild(l);}
+  for(let i=0;i<=6;i++){const y=60+i*72;const l=document.createElementNS(svgns,"line");l.setAttribute("x1",40);l.setAttribute("y1",y);l.setAttribute("x2",960);l.setAttribute("y2",y);grid.appendChild(l);}
+
+  /* ---------- 地点数据 ---------- */
+  /* type: capital | city | battle | siege | founded | oracle | mutiny | death */
+  const sites = [
+    {id:'pella',cn:'佩拉',en:'Pella',x:155,y:135,type:'capital',major:true,phase:'start',
+      desc:'马其顿都城，亚历山大东征的出发地与帝国心脏。',today:'希腊 · 佩拉'},
+    {id:'granicus',cn:'格拉尼库斯河',en:'Granicus',x:250,y:185,type:'battle',major:true,phase:'p334',
+      desc:'格拉尼库斯河战役（前334）：渡海后首战，亲率骑兵强渡河流击溃波斯联军，阵斩波斯将领，一战震慑小亚细亚。',today:'土耳其西北 · 比加河'},
+    {id:'sardis',cn:'萨迪斯',en:'Sardis',x:255,y:205,type:'city',phase:'p334',desc:'吕底亚首府、波斯西境总督驻地，不战而降，成为后方财库重镇。',today:'土耳其 · 萨尔特'},
+    {id:'halicarnassus',cn:'哈利卡纳苏斯',en:'Halicarnassus',x:252,y:244,type:'siege',phase:'p334',desc:'波斯海军最后的据点，激烈围攻后方下，此后波斯海上力量瓦解。',today:'土耳其 · 博德鲁姆'},
+    {id:'gordium',cn:'戈尔迪乌姆',en:'Gordium',x:295,y:192,type:'city',phase:'p334',desc:'传说中"戈尔迪之结"所在，亚历山大一剑斩断，应"统治亚洲"之谶。',today:'土耳其 · 安卡拉附近'},
+    {id:'issus',cn:'伊苏斯',en:'Issus',x:332,y:238,type:'battle',major:true,phase:'p333',
+      desc:'伊苏斯战役（前333）：以少胜多正面击破大流士三世亲征大军，大流士弃军而逃，其母妻儿女皆沦为阶下囚。',today:'土耳其 · 伊斯肯德伦湾'},
+    {id:'tyre',cn:'推罗',en:'Tyre',x:382,y:268,type:'siege',major:true,phase:'p332',
+      desc:'推罗之围（前332）：历时七月，填海造长堤攻克固若金汤的海岛要塞，彻底打开地中海东岸门户。',today:'黎巴嫩 · 苏尔'},
+    {id:'gaza',cn:'加沙',en:'Gaza',x:396,y:296,type:'siege',phase:'p332',desc:'加沙顽抗两月方下，亚历山大在攻城中肩部重伤，之后长驱入埃及。',today:'巴勒斯坦 · 加沙'},
+    {id:'alex_egypt',cn:'亚历山大',en:'Alexandria',x:356,y:316,type:'founded',major:true,phase:'p332',
+      desc:'亚历山大城（前332）：在尼罗河口亲手划界奠基，日后成为地中海最大都会与希腊化学术中心。',today:'埃及 · 亚历山大'},
+    {id:'siwa',cn:'锡瓦',en:'Siwa Oasis',x:338,y:300,type:'oracle',phase:'p332',desc:'锡瓦绿洲：深入利比亚沙漠求问阿蒙神谕，祭司称其为"宙斯—阿蒙之子"。',today:'埃及 · 锡瓦绿洲'},
+    {id:'gaugamela',cn:'高加米拉',en:'Gaugamela',x:455,y:238,type:'battle',major:true,phase:'p331',
+      desc:'高加米拉战役（前331）：决定性会战，虽处兵力劣势、面对卷镰战车与战象，仍大破波斯主力，阿契美尼德帝国就此终结。',today:'伊拉克北部 · 高梅尔'},
+    {id:'babylon',cn:'巴比伦',en:'Babylon',x:455,y:275,type:'capital',major:true,phase:'p331',
+      desc:'巴比伦：美索不达米亚千年古都，亚历山大和平入城接管帝国，亦是东征最终陨落之地。',today:'伊拉克 · 巴比伦遗址'},
+    {id:'susa',cn:'苏萨',en:'Susa',x:476,y:286,type:'capital',phase:'p331',desc:'波斯冬都，财库充盈；归程后亚历山大在此举行"苏萨集体婚礼"。',today:'伊朗 · 舒什'},
+    {id:'persepolis',cn:'波斯波利斯',en:'Persepolis',x:500,y:300,type:'capital',major:true,phase:'p330',
+      desc:'波斯礼仪之都，前330年付之一炬，冲天大火象征阿契美尼德霸权的彻底终结。',today:'伊朗 · 塔赫特贾姆希德'},
+    {id:'ecbatana',cn:'埃克巴坦那',en:'Ecbatana',x:485,y:218,type:'capital',phase:'p330',desc:'波斯夏都。大流士三世败逃至此一带，旋即被臣属贝索斯弑杀，亚历山大为之厚葬。',today:'伊朗 · 哈马丹'},
+    {id:'alex_caucasus',cn:'高加索的亚历山大',en:'Alex. in Caucasum',x:598,y:255,type:'founded',phase:'p329',desc:'兴都库什山麓重镇，作为进军巴克特里亚与印度的前哨基地。',today:'阿富汗 · 巴格拉姆'},
+    {id:'bactra',cn:'巴克特拉',en:'Bactra',x:625,y:238,type:'city',phase:'p329',desc:'巴克特里亚首府，"千城之国"的核心，亚历山大在此迎娶贵族之女罗克珊娜。',today:'阿富汗 · 巴尔赫'},
+    {id:'maracanda',cn:'马拉坎达',en:'Maracanda',x:650,y:212,type:'city',phase:'p329',desc:'索格底亚那重镇，粟特商旅都会，斯皮塔米尼斯叛乱拉锯之地。',today:'乌兹别克斯坦 · 撒马尔罕'},
+    {id:'alex_eschate',cn:'极远的亚历山大',en:'Alexandria Eschate',x:672,y:200,type:'founded',major:true,phase:'p329',
+      desc:'"最远的亚历山大城"（前329）：建于锡尔河畔，标记东征最北的足迹，震慑北境游牧。',today:'塔吉克斯坦 · 苦盏'},
+    {id:'taxila',cn:'塔克西拉',en:'Taxila',x:685,y:290,type:'city',phase:'p326',desc:'印度西北学术名城，当地王公降附，献象队与补给，助其渡印度河。',today:'巴基斯坦 · 塔克西拉'},
+    {id:'hydaspes',cn:'海达斯佩斯河',en:'Hydaspes',x:728,y:300,type:'battle',major:true,phase:'p326',
+      desc:'海达斯佩斯河战役（前326）：冒暴雨夜渡河流，击败印度波鲁斯王及其战象方阵，尽显战术天才。',today:'巴基斯坦 · 杰赫勒姆河'},
+    {id:'hyphasis',cn:'希发西斯河',en:'Hyphasis',x:758,y:308,type:'mutiny',major:true,phase:'p326',
+      desc:'希发西斯河哗变（前326）：将士厌战思归，拒再东进恒河，亚历山大含恨于河岸祭神折返。',today:'印度 · 比阿斯河'},
+    {id:'gedrosia',cn:'格德罗西亚',en:'Gedrosia',x:640,y:372,type:'city',phase:'p325',
+      desc:'格德罗西亚沙漠（前325）：率陆军穿越今巴、伊南部荒漠，沿途折损过半，为东征最惨烈一程。',today:'巴基斯坦／伊朗 · 莫克兰海岸'},
+    {id:'death',cn:'陨落巴比伦',en:'Death at Babylon',x:442,y:260,type:'death',major:true,phase:'p323',
+      desc:'陨落巴比伦（前323年6月）：筹划阿拉伯新远征之际突发高热辞世，年仅32岁，庞大帝国旋即被部将瓜分，开启希腊化时代。',today:'伊拉克 · 巴比伦'}
+  ];
+
+  /* ---------- 时间线阶段 ---------- */
+  const phases = [
+    {id:'start', yr:'前336', en:'336 BC', ti:'登基即位', sites:['pella'], story:'亚历山大继马其顿王位，平定希腊与北方蛮族，整军经武，准备实现其父腓力二世东征波斯的宏图。'},
+    {id:'p334',  yr:'前334', en:'334 BC', ti:'渡海东征', sites:['granicus','sardis','halicarnassus','gordium'], story:'亚历山大率军横渡赫勒斯滂海峡踏上亚洲。格拉尼库斯河一战击溃波斯驻军，解小亚细亚希腊诸邦，旋即拿下萨迪斯、攻破哈利卡纳苏斯，并于戈尔迪乌姆剑斩"戈尔迪之结"。'},
+    {id:'p333',  yr:'前333', en:'333 BC', ti:'伊苏斯之战', sites:['issus'], story:'伊苏斯战役，亚历山大直面对阵波斯大王大流士三世并大获全胜，俘获其母后与妻儿，彻底打开通往地中海东岸与尼罗河的门户。'},
+    {id:'p332',  yr:'前332', en:'332 BC', ti:'推罗与埃及', sites:['tyre','gaza','alex_egypt','siwa'], story:'围七月攻克海岛要塞推罗，南下占领加沙，兵不血刃进入埃及。在尼罗河口兴建亚历山大城，并远赴锡瓦绿洲求问阿蒙神谕，被宣称为"宙斯—阿蒙之子"。'},
+    {id:'p331',  yr:'前331', en:'331 BC', ti:'高加米拉', sites:['gaugamela','babylon','susa'], story:'高加米拉决定性会战再败大流士，波斯帝国实质覆亡。亚历山大和平进入巴比伦、接管苏萨财库，自命亚洲之主。'},
+    {id:'p330',  yr:'前330', en:'330 BC', ti:'焚毁王都', sites:['persepolis','ecbatana'], story:'入主波斯都城波斯波利斯并付之一炬。大流士三世在逃亡中被臣属贝索斯弑杀，亚历山大以"为王者复仇"之名挥师追剿，深入伊朗高原。'},
+    {id:'p329',  yr:'前329–327', en:'329–327 BC', ti:'鏖战中亚', sites:['alex_caucasus','bactra','maracanda','alex_eschate'], story:'翻越兴都库什，鏖战巴克特里亚与索格底亚那。建"极远的亚历山大城"震慑北境游牧，娶巴克特里亚贵女罗克珊娜，历时三年方平中亚。'},
+    {id:'p326',  yr:'前326', en:'326 BC', ti:'远征印度', sites:['taxila','hydaspes','hyphasis'], story:'渡印度河，于海达斯佩斯河畔击败波鲁斯王与其战象。继续东进至希发西斯河时，将士思归哗变，被迫折返——东征至此止步。'},
+    {id:'p325',  yr:'前325–324', en:'325–324 BC', ti:'沙漠归途', sites:['gedrosia'], story:'分海陆两路西归：部将涅阿尔霍斯率舰队沿海岸航行，亚历山大亲率陆军穿越格德罗西亚沙漠，损失惨重，终返苏萨与波斯腹地。'},
+    {id:'p323',  yr:'前323', en:'323 BC', ti:'陨落巴比伦', sites:['death'], story:'亚历山大回到巴比伦，筹划阿拉伯与西方新远征。前323年6月以不足33岁之龄病逝，帝国由部将瓜分，希腊化时代由此开启。'}
+  ];
+
+  /* ---------- 颜色/图标 ---------- */
+  const COLOR = {battle:'#ff4d5e', siege:'#ff9a3c', founded:'#ffd86b', oracle:'#6fd8c8', mutiny:'#c8324a', death:'#caa24a', capital:'#ffe9a8', city:'#ffd86b'};
+
+  function makeMarker(s){
+    const g = document.createElementNS(svgns,"g");
+    g.setAttribute("class","mk "+s.type+(s.major?" major":" minor")+" phase-"+s.phase);
+    g.setAttribute("data-id",s.id);
+    g.setAttribute("transform","translate("+s.x+","+s.y+")");
+
+    if(s.type==='battle'||s.type==='siege'){
+      const col = COLOR[s.type];
+      const flare=document.createElementNS(svgns,"circle");
+      flare.setAttribute("cx",0);flare.setAttribute("cy",0);flare.setAttribute("r",3.2);
+      flare.setAttribute("fill","none");flare.setAttribute("stroke",col);flare.setAttribute("stroke-width","1.3");
+      flare.setAttribute("class","flare");
+      g.appendChild(flare);
+      const bg=document.createElementNS(svgns,"g");bg.setAttribute("class","blades");
+      [[-4,-4,3.5,3.5],[3.5,-4,-4,3.5]].forEach(p=>{
+        const l=document.createElementNS(svgns,"line");
+        l.setAttribute("x1",p[0]);l.setAttribute("y1",p[1]);l.setAttribute("x2",p[2]);l.setAttribute("y2",p[3]);
+        l.setAttribute("stroke",col);l.setAttribute("stroke-width","1.7");
+        bg.appendChild(l);
+      });
+      g.appendChild(bg);
+    } else if(s.type==='founded'){
+      const star=document.createElementNS(svgns,"polygon");
+      star.setAttribute("points","0,-5 1.47,-1.55 4.76,-1.55 2.1,0.6 2.94,4.05 0,2 -2.94,4.05 -2.1,0.6 -4.76,-1.55 -1.47,-1.55");
+      star.setAttribute("class","star node");
+      g.appendChild(star);
+    } else if(s.type==='oracle'){
+      const t=document.createElementNS(svgns,"g");t.setAttribute("class","temple");
+      const roof=document.createElementNS(svgns,"polygon");
+      roof.setAttribute("points","-5,-1 0,-6 5,-1");
+      roof.setAttribute("fill","none");roof.setAttribute("stroke",COLOR.oracle);roof.setAttribute("stroke-width","1.3");
+      t.appendChild(roof);
+      [[-3,0,-3,4],[0,0,0,4],[3,0,3,4]].forEach(p=>{const l=document.createElementNS(svgns,"line");l.setAttribute("x1",p[0]);l.setAttribute("y1",p[1]);l.setAttribute("x2",p[2]);l.setAttribute("y2",p[3]);l.setAttribute("stroke",COLOR.oracle);l.setAttribute("stroke-width","1.1");t.appendChild(l);});
+      const base=document.createElementNS(svgns,"line");base.setAttribute("x1",-5);base.setAttribute("y1",4);base.setAttribute("x2",5);base.setAttribute("y2",4);base.setAttribute("stroke",COLOR.oracle);base.setAttribute("stroke-width","1.3");t.appendChild(base);
+      g.appendChild(t);
+    } else if(s.type==='mutiny'){
+      const d=document.createElementNS(svgns,"polygon");
+      d.setAttribute("points","0,-5 5,0 0,5 -5,0");
+      d.setAttribute("fill",COLOR.mutiny);d.setAttribute("stroke","#fff");d.setAttribute("stroke-width",".4");
+      d.setAttribute("class","diamond node");d.setAttribute("filter","url(#softGlow)");
+      g.appendChild(d);
+    } else if(s.type==='death'){
+      const flare=document.createElementNS(svgns,"circle");
+      flare.setAttribute("cx",0);flare.setAttribute("cy",0);flare.setAttribute("r",3.4);
+      flare.setAttribute("fill","none");flare.setAttribute("stroke",COLOR.death);flare.setAttribute("stroke-width","1");
+      flare.setAttribute("class","flare flare-slow");
+      g.appendChild(flare);
+      const ring=document.createElementNS(svgns,"circle");
+      ring.setAttribute("cx",0);ring.setAttribute("cy",0);ring.setAttribute("r",4.2);
+      ring.setAttribute("fill","none");ring.setAttribute("stroke",COLOR.death);ring.setAttribute("stroke-width","1");
+      ring.setAttribute("class","node");ring.setAttribute("filter","url(#softGlow)");
+      g.appendChild(ring);
+      const blade=document.createElementNS(svgns,"line");blade.setAttribute("x1",0);blade.setAttribute("y1",-6);blade.setAttribute("x2",0);blade.setAttribute("y2",4);blade.setAttribute("stroke",COLOR.death);blade.setAttribute("stroke-width","1.4");blade.setAttribute("stroke-linecap","round");g.appendChild(blade);
+      const guard=document.createElementNS(svgns,"line");guard.setAttribute("x1",-2.6);guard.setAttribute("y1",-3.5);guard.setAttribute("x2",2.6);guard.setAttribute("y2",-3.5);guard.setAttribute("stroke",COLOR.death);guard.setAttribute("stroke-width","1.4");guard.setAttribute("stroke-linecap","round");g.appendChild(guard);
+    } else {
+      // capital / city
+      if(s.major){
+        const ring=document.createElementNS(svgns,"circle");
+        ring.setAttribute("cx",0);ring.setAttribute("cy",0);ring.setAttribute("r",6);
+        ring.setAttribute("class","node-ring");
+        g.appendChild(ring);
+      }
+      const dot=document.createElementNS(svgns,"circle");
+      dot.setAttribute("cx",0);dot.setAttribute("cy",0);dot.setAttribute("r",s.major?3.4:2.3);
+      dot.setAttribute("class","node dot-"+(s.major?"major":"minor"));
+      g.appendChild(dot);
+    }
+    return g;
+  }
+
+  /* ---------- 渲染标记与标签 ---------- */
+  const markersG=document.getElementById("markers");
+  const labelsG=document.getElementById("labels");
+  sites.forEach(s=>{
+    const g=makeMarker(s);
+    g.addEventListener("click",()=>selectPhase(s.phase,s));
+    markersG.appendChild(g);
+
+    const lbl=document.createElementNS(svgns,"g");
+    lbl.setAttribute("class","lbl "+(s.major?"major":"minor"));
+    const left = s.x<170 || s.id==='death';
+    const dx = left?-9:9;
+    const ta = left?"end":"start";
+    // 死亡点标签放右下，避免压住巴比伦
+    const dy = (s.id==='death')? -8 : -6;
+    const cn=document.createElementNS(svgns,"text");
+    cn.setAttribute("x",s.x+dx);cn.setAttribute("y",s.y+dy);
+    cn.setAttribute("text-anchor",ta);cn.setAttribute("class","lbl-cn");
+    cn.textContent=s.cn;
+    lbl.appendChild(cn);
+    if(s.major){
+      const en=document.createElementNS(svgns,"text");
+      en.setAttribute("x",s.x+dx);en.setAttribute("y",s.y+ (s.id==='death'?2:5));
+      en.setAttribute("text-anchor",ta);en.setAttribute("class","lbl-en");
+      en.textContent=s.en;
+      lbl.appendChild(en);
+    }
+    labelsG.appendChild(lbl);
+  });
+
+  /* ---------- 行军光点 ---------- */
+  const particles=document.getElementById("particles");
+  const defs=[
+    {id:'routeOut',color:'#ff9bb0',dur:11,count:4},
+    {id:'routeRet',color:'#ffc88a',dur:9,count:3}
+  ];
+  defs.forEach(r=>{
+    for(let i=0;i<r.count;i++){
+      const c=document.createElementNS(svgns,"circle");
+      c.setAttribute("r",i===0?2.9:2.1);c.setAttribute("fill",r.color);c.setAttribute("filter","url(#strongGlow)");
+      c.setAttribute("class","particle");
+      const am=document.createElementNS(svgns,"animateMotion");
+      am.setAttribute("dur",r.dur+"s");am.setAttribute("repeatCount","indefinite");am.setAttribute("rotate","auto");
+      am.setAttribute("begin",(-r.dur*i/r.count).toFixed(2)+"s");
+      const mp=document.createElementNS(svgns,"mpath");mp.setAttribute("href","#"+r.id);am.appendChild(mp);
+      c.appendChild(am);particles.appendChild(c);
+    }
+  });
+
+  /* ---------- 时间线渲染 ---------- */
+  const tlTrack=document.getElementById("tlTrack");
+  phases.forEach(p=>{
+    const b=document.createElement("button");
+    b.className="phase";b.setAttribute("data-phase",p.id);
+    b.innerHTML='<span class="yr">'+p.yr+'</span><span class="yr-en">'+p.en+'</span><span class="ti">'+p.ti+'</span>';
+    b.addEventListener("click",()=>selectPhase(p.id));
+    tlTrack.appendChild(b);
+  });
+
+  /* ---------- 选择阶段 ---------- */
+  const info=document.getElementById("info");
+  let activePhase=null;
+  function selectPhase(pid, focusSite){
+    activePhase=pid;
+    // 时间线高亮
+    document.querySelectorAll(".phase").forEach(b=>b.classList.toggle("active",b.getAttribute("data-phase")===pid));
+    // 标记明暗
+    document.querySelectorAll(".mk").forEach(m=>{
+      const on = m.classList.contains("phase-"+pid);
+      m.classList.toggle("lit",on);
+      m.classList.toggle("dim",!on);
+    });
+    // 信息面板
+    const phase=phases.find(p=>p.id===pid);
+    if(focusSite){
+      info.innerHTML=
+        '<div class="yr">'+focusSite.cn+' · '+phase.yr+'</div>'+
+        '<div class="cn">'+focusSite.cn+'</div>'+
+        '<div class="en">'+focusSite.en+'</div>'+
+        '<div class="story">'+focusSite.desc+'</div>'+
+        '<div class="today">今址：'+focusSite.today+'</div>';
+    } else {
+      info.innerHTML=
+        '<div class="yr">'+phase.yr+' · '+phase.en+' BC</div>'+
+        '<div class="cn">'+phase.ti+'</div>'+
+        '<div class="en">'+phase.en+' BC</div>'+
+        '<div class="story">'+phase.story+'</div>';
+    }
+  }
+
+  function clearPhase(){
+    activePhase=null;
+    document.querySelectorAll(".phase").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".mk").forEach(m=>{m.classList.remove("lit");m.classList.remove("dim");});
+    info.innerHTML=
+      '<div class="cn">亚历山大东征</div>'+
+      '<div class="en">Alexander\'s Anabasis · 334–323 BC</div>'+
+      '<div class="hint">点击地图上的标记查看战役与城邦详情，或使用下方时间线逐年推进这场改变世界的远征。红色为东征路线，橙色为归程。</div>';
+  }
+
+  /* ---------- 自动推进 ---------- */
+  const btnPlay=document.getElementById("btnPlay");
+  const playLabel=document.getElementById("playLabel");
+  let playing=false, timer=null, idx=0;
+  function play(){
+    if(playing){
+      clearInterval(timer);playing=false;playLabel.textContent="自动推进";btnPlay.classList.remove("off");
+      return;
+    }
+    playing=true;playLabel.textContent="暂停";btnPlay.classList.add("off");
+    idx = activePhase ? phases.findIndex(p=>p.id===activePhase) : -1;
+    function step(){
+      idx=(idx+1)%phases.length;
+      selectPhase(phases[idx].id);
+      const el=document.querySelector('.phase[data-phase="'+phases[idx].id+'"]');
+      if(el) el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+    }
+    step();
+    timer=setInterval(step,3800);
+  }
+  btnPlay.addEventListener("click",play);
+
+  /* ---------- 控件 ---------- */
+  const btnNames=document.getElementById("btnNames");
+  btnNames.addEventListener("click",()=>{
+    svg.classList.toggle("show-all");
+    const on=svg.classList.contains("show-all");
+    btnNames.textContent=on?"收起小地名":"显示全部地名";
+    btnNames.classList.toggle("off",!on);
+  });
+  const btnReset=document.getElementById("btnReset");
+  btnReset.addEventListener("click",()=>{
+    if(playing){clearInterval(timer);playing=false;playLabel.textContent="自动推进";btnPlay.classList.remove("off");}
+    clearPhase();
+    btnReset.classList.add("off");setTimeout(()=>btnReset.classList.remove("off"),500);
+  });
+})();
+</script>
+</body>
+</html>
