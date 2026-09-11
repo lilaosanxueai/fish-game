@@ -29,6 +29,9 @@ futures-analyzer/
 # 独立子仓库：AI Pulse 资讯看板（已迁移至独立 GitHub 仓库）
 ai-pulse/
 
+# 独立子仓库：AI 树洞挚友（已迁移至独立 GitHub 仓库）
+ai-treehole/
+
 # 独立子仓库：AI学学乐（含孩子数据与 API key，勿发布到公开 Pages）
 creative-island/
 ai-xuexuele/
