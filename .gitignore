@@ -10,6 +10,9 @@ _test_record.py
 _test_upload.py
 .mcp.json
 
+# 独立子仓库：写作共创坊（已迁移至独立 GitHub 仓库 lilaosanxueai/writing-studio）
+writing-studio/
+
 # 调试/临时文件（调试探针副本、headless 输出等）
 vt*.html
 probe*.html
